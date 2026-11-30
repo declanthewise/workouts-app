@@ -230,17 +230,24 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
                   scrollSnapAlign: "center",
                   display: "flex",
                   opacity: tileOpacity,
-                  transition: "opacity 0.3s ease",
+                  // Hidden tiles must not take taps (or sit in the a11y
+                  // tree). Visibility flips at the end of the fade-out and
+                  // the start of the fade-in, so the fade still shows.
+                  visibility: tileOpacity ? "visible" : "hidden",
+                  transition: "opacity 0.3s ease, visibility 0.3s",
                 }}
               >
                 <button
                   type="button"
-                  // A tap always opens the movement's instructions — in a
-                  // workout or not — or, on a locked tile, the equipment
-                  // prompt. Selection is by swipe/chevrons only; logging a
-                  // set lives solely on the Done circle.
+                  // Tapping a side tile acts like a swipe: it slides into the
+                  // center column, and the scroll handler selects it from
+                  // there (if unlocked). Tapping the centered tile opens its
+                  // instructions — in a workout or not — or, when locked, the
+                  // equipment prompt. Logging a set lives solely on the Done
+                  // circle.
                   onClick={() => {
-                    if (isLocked) onRequestEquipment(tree.id, i, ex);
+                    if (!inSession && i !== centered) stepTo(i);
+                    else if (isLocked) onRequestEquipment(tree.id, i, ex);
                     else onOpenInstructions({ ...ex, color: tree.color });
                   }}
                   aria-label={ex.name}
@@ -365,7 +372,10 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
                     aria-label={`Add equipment for ${ex.name}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onRequestEquipment(tree.id, i, ex);
+                      // On a side tile the + slides it over like the tile
+                      // itself; only once centered does it ask about gear.
+                      if (i !== centered) stepTo(i);
+                      else onRequestEquipment(tree.id, i, ex);
                     }}
                     style={{
                       position: "absolute",

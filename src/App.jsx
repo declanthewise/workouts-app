@@ -9,6 +9,8 @@ import Instructions from "./components/Instructions";
 import EquipmentPrompt from "./components/EquipmentPrompt";
 import Onboarding from "./components/Onboarding";
 import StopConfirm from "./components/StopConfirm";
+import WarmUp from "./components/WarmUp";
+import WorkoutComplete from "./components/WorkoutComplete";
 import useWorkoutSession from "./useWorkoutSession";
 
 const STORAGE_KEY = "homebody.activeLevels.v1";
@@ -87,6 +89,7 @@ export default function App() {
   const [equipPrompt, setEquipPrompt] = useState(null); // { treeId, nodeIndex, node }
   const [workoutActive, setWorkoutActive] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
+  const [showWarmUp, setShowWarmUp] = useState(false);
   const [showWelcome, setShowWelcome] = useState(() => {
     try {
       return !localStorage.getItem(WELCOME_KEY);
@@ -308,7 +311,7 @@ export default function App() {
             ) : (
             <button
               type="button"
-              onClick={() => setWorkoutActive(true)}
+              onClick={() => setShowWarmUp(true)}
               disabled={!canStart}
               className="press"
               style={{
@@ -380,50 +383,6 @@ export default function App() {
             msOverflowStyle: "none",
             WebkitOverflowScrolling: "touch",
           }}>
-            {ws?.isComplete && (
-              <div style={{
-                margin: "10px 18px 4px",
-                padding: "14px 16px",
-                background: "#fffdf9",
-                border: "1px solid #eee7da",
-                borderRadius: "14px",
-                boxShadow: "0 2px 8px rgba(40,30,20,0.06)",
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                flexShrink: 0,
-              }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Fraunces', serif", fontSize: "18px", fontWeight: 600, color: "#3a352e" }}>
-                    Workout complete<span style={{ color: "#b1794a" }}>.</span>
-                  </div>
-                  <div style={{ fontSize: "12.5px", lineHeight: 1.45, color: "#5a5248", marginTop: "2px" }}>
-                    Nice work. Cool down with a few minutes of easy mobility.
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWorkoutActive(false)}
-                  className="press"
-                  style={{
-                    flexShrink: 0,
-                    padding: "10px 18px",
-                    border: "none",
-                    borderRadius: "999px",
-                    background: BRAND_GRADIENT,
-                    color: "#fff",
-                    fontFamily: "'DM Sans', sans-serif",
-                    fontSize: "13px",
-                    fontWeight: 700,
-                    letterSpacing: "0.3px",
-                    cursor: "pointer",
-                    boxShadow: "0 2px 6px rgba(111,145,97,0.35), inset 0 1px 0 rgba(255,255,255,0.18)",
-                  }}
-                >
-                  End
-                </button>
-              </div>
-            )}
             {TREES.map((t, idx) => {
               const caption = { 0: "First Pair", 2: "Second Pair", 4: "Third Pair", 6: "Core Triplet" }[idx];
               // Captions land on even indices; each starts phase idx/2.
@@ -493,6 +452,16 @@ export default function App() {
         </div>
       </div>
       <Onboarding open={showWelcome} owned={owned} onToggle={toggleEquipment} onClose={dismissWelcome} />
+      {/* Start workout opens the warm-up first; its Start begins the session. */}
+      <WarmUp
+        open={showWarmUp}
+        onCancel={() => setShowWarmUp(false)}
+        onStart={() => {
+          setShowWarmUp(false);
+          setWorkoutActive(true);
+        }}
+      />
+      <WorkoutComplete open={!!ws?.isComplete} onEnd={() => setWorkoutActive(false)} />
       <StopConfirm
         open={confirmStop}
         onKeep={() => setConfirmStop(false)}

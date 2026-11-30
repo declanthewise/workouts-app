@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { BRAND_GRADIENT } from "../theme";
 import { GearChecklist } from "./MyGym";
 
@@ -6,20 +5,10 @@ import { GearChecklist } from "./MyGym";
 // the rows open on the right progressions. Uses My Gym's checklist; checks
 // apply live. Usage tips are on the About page.
 export default function Onboarding({ open, owned, onToggle, onClose }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
   if (!open) return null;
 
   return (
     <div
-      onClick={onClose}
       style={{
         position: "fixed",
         inset: 0,
@@ -32,7 +21,6 @@ export default function Onboarding({ open, owned, onToggle, onClose }) {
       }}
     >
       <div
-        onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
