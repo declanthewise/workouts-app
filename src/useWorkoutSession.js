@@ -95,7 +95,7 @@ export default function useWorkoutSession(running, activeLevels) {
   const restingMv = resting && queuePos > 0 ? queue[queuePos - 1] : null;
 
   // The trailing rest of a phase (all sets logged, timer still running)
-  // previews the next phase: its rows expand while the rest ring ticks on.
+  // previews the next phase: its rows light up while the rest ring ticks on.
   const previewIdx =
     resting && queuePos >= queue.length && phaseIdx + 1 < PHASES.length ? phaseIdx + 1 : null;
 
@@ -114,6 +114,9 @@ export default function useWorkoutSession(running, activeLevels) {
     if (!dropped && phase === "current") {
       role = activeMv === treeIdx ? "active"
         : restingMv === treeIdx ? "resting"
+        // A movement with all its sets logged (and its last rest over) is
+        // finished — it drops out of play even while its partner carries on.
+        : setsDone >= SETS ? null
         // During the trailing rest the phase's other rows are finished; only
         // the resting tile stays live.
         : previewIdx == null ? "waiting"
@@ -121,14 +124,7 @@ export default function useWorkoutSession(running, activeLevels) {
     } else if (!dropped && rowPhase === previewIdx) {
       role = "preview";
     }
-    // Expanded rows show inline instructions: the pair in play, plus the next
-    // pair once its predecessor is down to the trailing rest. The resting row
-    // stays expanded through that trailing rest so its tile never shrinks
-    // while the ring is still ticking.
-    const expanded = !dropped &&
-      ((rowPhase === phaseIdx && !isComplete && (previewIdx == null || restingMv === treeIdx)) ||
-        rowPhase === previewIdx);
-    return { phase, role, setsDone, dropped, expanded };
+    return { phase, role, setsDone, dropped };
   };
 
   return {

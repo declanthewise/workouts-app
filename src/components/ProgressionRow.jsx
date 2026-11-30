@@ -1,21 +1,10 @@
 import { useRef, useEffect, useState } from "react";
 import { nodeUnlocked } from "../data/equipment";
-import { fade } from "../theme";
+import { fade, BRAND } from "../theme";
 import { SETS } from "../useWorkoutSession";
 
 const TILE_W = 190;
 const TILE_MIN_H = 52;
-// One duration + curve shared by the width (flex-basis) and height
-// (grid-template-rows) halves of the session expansion, so the tile grows
-// diagonally instead of one axis finishing before the other.
-const EXPAND_MS = 450;
-const EXPAND_EASE = "cubic-bezier(0.25, 0.9, 0.35, 1)";
-// Fixed height of the open steps box, so every tile expands to the exact
-// same size and holds it (a content-driven height would re-fit itself after
-// the text rewraps at the expanded width). Sized to the tallest steps at the
-// narrowest supported viewport (Romanian / Weighted Deadlift @ 320px ≈ 125px) —
-// re-measure if steps text or its font styles change.
-const STEPS_H = 128;
 const LABEL_W = 84;
 const ROW_MIN_H = 72;
 // Gap between tiles. Wide enough that the right chevron (which sits just past
@@ -23,19 +12,18 @@ const ROW_MIN_H = 72;
 const GAP = 32;
 // Symmetric spacers center tile[0] and tile[last] in the viewport at the scroll extremes.
 const SPACER = `calc(50% - ${TILE_W / 2 + GAP}px)`;
-
-// A session-expanded tile stretches across the whole viewport (12px inset
-// each side): flex-basis supplies the width while a negative margin-left
-// slides its left edge from the centered position out to the viewport edge —
-// both on the expansion curve so the tile grows as one diagonal move.
-const EXPANDED_TILE_W = "calc(100% - 24px)";
-const EXPANDED_TILE_ML = `calc(${TILE_W / 2 + 12}px - 50%)`;
+// The session action circle floats in the highlighted row, centered in the
+// space from just past the active tile to 12px shy of the right edge.
+const NOTE_LEFT = `calc(50% + ${TILE_W / 2 + 10}px)`;
+// The action circle is a touch bigger than the row (72px), overhanging it
+// slightly top and bottom; it shrinks to stay round on narrow viewports.
+const ACTION_SIZE = 80;
+// The highlight band wraps the row label and the active tile, stopping just
+// past the tile's right edge so the action circle sits outside it.
+const BAND_RIGHT = `calc(50% - ${TILE_W / 2 + 8}px)`;
 
 // Previous tiles fully hidden (alpha=0 up to just before the active tile).
 // Active tile opaque. Past the active tile, fades so the next tile shows faded.
-// Only applied outside a session (and on dropped rows): mask gradients can't
-// transition, so during a session the same fade is reproduced with per-tile
-// opacity (see tileOpacity) which animates as rows expand and collapse.
 const EDGE_FADE_MASK = `linear-gradient(to right, ` +
   `rgba(0,0,0,0) 0, ` +
   `rgba(0,0,0,0) calc(50% - ${TILE_W / 2 + GAP}px), ` +
@@ -53,6 +41,8 @@ function fmt(seconds) {
 // `session` is null outside a workout. During one it carries this row's slice
 // of the session: { level, phase, role, setsDone, dropped,
 // restRemaining, restTotal, onMarkDone, onSkipRest }.
+// The row whose movement is in play (active, or resting with the countdown)
+// is highlighted with an accent band; rows not in play dim to view-only.
 export default function ProgressionRow({ tree, activeLevel, owned, session, onLevelChange, onOpenInstructions, onRequestEquipment, rowRef }) {
   const scrollerRef = useRef(null);
   const tileRefs = useRef([]);
@@ -64,19 +54,13 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
   // The tile currently in the center column (locked or not) — drives the chevrons,
   // which step one tile at a time so grayed tiles stay reachable.
   const [centered, setCentered] = useState(activeLevel ?? 0);
-  // True while a just-ended session's tiles are still easing back to 190px;
-  // keeps the scroller locked so scroll-snap can't re-snap (and fire level
-  // changes) against transient mid-collapse positions.
-  const [settling, setSettling] = useState(false);
-  const wasInSessionRef = useRef(false);
 
   const unlocked = tree.nodes.map((n) => nodeUnlocked(n, owned));
 
   // Set scrollLeft directly rather than scrollIntoView so we never perturb the
   // vertical scroll position of the rows column above us. Computed from static
-  // geometry, not live rects — the leading spacer puts tile[i]'s centered
-  // position exactly at i*(TILE_W+GAP) — so it lands right even while an
-  // expanded tile's width/margin are still mid-transition.
+  // geometry — the leading spacer puts tile[i]'s centered position exactly at
+  // i*(TILE_W+GAP).
   const centerTile = (idx) => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
@@ -86,24 +70,9 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
   // Center without animation on mount, and again whenever session mode
   // toggles: entering snaps to the frozen level, leaving snaps back to the
   // live selection. (Not on every level change — mid-swipe re-centering would
-  // fight the user's scroll.) On session exit the re-center waits for the
-  // expanded tile's collapse to settle first (see `settling`).
+  // fight the user's scroll.)
   useEffect(() => {
-    const leaving = wasInSessionRef.current && !inSession;
-    wasInSessionRef.current = inSession;
-    if (!leaving) {
-      if (displayLevel != null) centerTile(displayLevel);
-      return;
-    }
-    setSettling(true);
-    const id = setTimeout(() => {
-      if (displayLevel != null) centerTile(displayLevel);
-      setSettling(false);
-    }, EXPAND_MS + 80);
-    return () => {
-      clearTimeout(id);
-      setSettling(false);
-    };
+    if (displayLevel != null) centerTile(displayLevel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inSession]);
 
@@ -113,16 +82,14 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
   // level together, so a level that disagrees with `centered` came from
   // elsewhere; jump to it.
   useEffect(() => {
-    if (inSession || settling || activeLevel == null || activeLevel === centered) return;
+    if (inSession || activeLevel == null || activeLevel === centered) return;
     centerTile(activeLevel);
     setCentered(activeLevel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLevel]);
 
-  const scrollLocked = inSession || settling;
-
   const handleScroll = () => {
-    if (scrollLocked) return; // scroller is locked during a workout
+    if (inSession) return; // scroller is locked during a workout
     if (rafRef.current != null) return;
     rafRef.current = requestAnimationFrame(() => {
       rafRef.current = null;
@@ -161,27 +128,25 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
   const canGoPrev = centered > 0;
   const canGoNext = centered < tree.nodes.length - 1;
 
-  // Rows not in play (and rows with no unlocked tile) sit back and are
-  // view-only until the workout ends. A row stays lit while it's expanded
-  // (current pair, or the next pair previewed during a trailing rest) or
-  // while its rest ring is still ticking.
-  const dimRow = inSession && (session.dropped || (!session.expanded && session.role !== "resting"));
-  // An expanded session row grows its selected tile to span the viewport.
-  const rowExpanded = inSession && !session.dropped && session.expanded;
-  // During a session (dropped rows aside) the edge fade moves off the mask and
-  // onto the tiles themselves so it can animate with the expansion.
-  const sessionFade = inSession && !session.dropped;
+  // Rows with a session role stay lit: the pair in play (or, during a
+  // phase's trailing rest, the resting row plus the previewed next pair).
+  // Everything else — and rows with no unlocked tile — sits back, view-only.
+  const dimRow = inSession && (session.dropped || session.role == null);
+  // Finished rows stay on the page with their filled set dots, grayed out so
+  // they read as done rather than upcoming.
+  const doneRow = inSession && !session.dropped && session.setsDone >= SETS && session.role !== "resting";
+
+  // The movement in play gets the highlight band: the row to do now, or the
+  // one whose rest countdown is ticking.
+  const highlighted = inSession && (session.role === "active" || session.role === "resting");
 
   return (
     <>
       <style>{`
         .tile-scroller::-webkit-scrollbar { display: none; }
-        @keyframes rest-overlay-in { from { opacity: 0; } }
+        @keyframes action-in { from { opacity: 0; transform: scale(0.8); } }
       `}</style>
       <div ref={rowRef} style={{
-        // Basis auto so an expanded tile (inline instructions during a
-        // session) can grow the row with its content; behaves exactly like
-        // a 72px basis when the content is a one-line tile.
         flex: "1 0 auto",
         minHeight: `${ROW_MIN_H}px`,
         display: "flex",
@@ -189,22 +154,44 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
         alignItems: "stretch",
         position: "relative",
         opacity: dimRow ? 0.45 : 1,
+        filter: doneRow ? "grayscale(1)" : "none",
         pointerEvents: dimRow ? "none" : "auto",
-        transition: "opacity 0.3s ease",
+        transition: "opacity 0.3s ease, filter 0.3s ease",
       }}>
+        {/* Highlight band behind the movement in play: an accent wash across
+            the row with a solid accent bar on the left edge. Always mounted
+            so it fades in and out as the workout moves between rows. */}
+        <span aria-hidden style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: "8px",
+          right: BAND_RIGHT,
+          borderRadius: "14px",
+          background: fade(tree.color, 0.09),
+          border: `1px solid ${fade(tree.color, 0.28)}`,
+          overflow: "hidden",
+          opacity: highlighted ? 1 : 0,
+          transition: "opacity 0.3s ease",
+          pointerEvents: "none",
+        }}>
+          <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "4px", background: tree.color }} />
+        </span>
         <div
           ref={scrollerRef}
           onScroll={handleScroll}
           className="tile-scroller"
           style={{
+            // Positioned so it paints above the highlight band.
+            position: "relative",
             flex: 1,
             minWidth: 0,
             display: "flex",
             alignItems: "stretch",
             gap: `${GAP}px`,
-            overflowX: scrollLocked ? "hidden" : "auto",
+            overflowX: inSession ? "hidden" : "auto",
             overflowY: "hidden",
-            scrollSnapType: scrollLocked ? "none" : "x mandatory",
+            scrollSnapType: inSession ? "none" : "x mandatory",
             scrollbarWidth: "none",
             msOverflowStyle: "none",
             WebkitOverflowScrolling: "touch",
@@ -216,8 +203,8 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
             marginBottom: "-14px",
             paddingTop: "15px",
             paddingBottom: "19px",
-            maskImage: sessionFade ? "none" : EDGE_FADE_MASK,
-            WebkitMaskImage: sessionFade ? "none" : EDGE_FADE_MASK,
+            maskImage: EDGE_FADE_MASK,
+            WebkitMaskImage: EDGE_FADE_MASK,
           }}
         >
           {/* Leading spacer lets tile[0] reach the viewport center at scrollLeft = 0. */}
@@ -227,54 +214,36 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
             const isLocked = !unlocked[i];
             // Only the selected tile of a current-phase row has a live role.
             const role = inSession && isSelected && session.phase === "current" ? session.role : null;
-            const isRestingTile = role === "resting";
-            const actionable = role === "active" || role === "resting";
-            // Inline instructions on the selected tile of an expanded row —
-            // resting included, so the tile holds its size while the ring ticks.
-            const showSteps = inSession && isSelected && !session.dropped && session.expanded;
-            // With the row's mask off during a session, each tile carries its
-            // own edge fade: previous tiles hidden, next tile faded — and the
-            // neighbors fade away entirely as the row expands over them. The
-            // waiting half of the current pair sits back a touch so the tile
-            // whose turn it is reads as live.
-            const tileOpacity = !sessionFade ? 1
-              : isSelected ? (role === "waiting" ? 0.6 : 1)
-              : rowExpanded ? 0
-              : i === displayLevel + 1 ? 0.6 : 0;
-            const tileExpanded = rowExpanded && isSelected;
+            // During a workout only the movement being trained shows; the
+            // rest of the progression (the faded next tile at the right
+            // edge) steps aside. Rows dropped from the session have no
+            // selected tile, so they keep just the grayed tile in the center.
+            const tileOpacity = inSession && i !== (displayLevel ?? centered) ? 0 : 1;
             return (
               <div
                 key={i}
                 ref={(el) => (tileRefs.current[i] = el)}
                 style={{
                   position: "relative",
-                  flex: `0 0 ${tileExpanded ? EXPANDED_TILE_W : `${TILE_W}px`}`,
-                  marginLeft: tileExpanded ? EXPANDED_TILE_ML : "0px",
+                  flex: `0 0 ${TILE_W}px`,
                   minHeight: `${TILE_MIN_H}px`,
                   scrollSnapAlign: "center",
                   display: "flex",
-                  transition: `flex-basis ${EXPAND_MS}ms ${EXPAND_EASE}, margin-left ${EXPAND_MS}ms ${EXPAND_EASE}`,
+                  opacity: tileOpacity,
+                  transition: "opacity 0.3s ease",
                 }}
               >
                 <button
                   type="button"
-                  onClick={(e) => {
-                    if (!inSession) {
-                      e.currentTarget.scrollIntoView({
-                        inline: "center", block: "nearest", behavior: "smooth",
-                      });
-                    } else if (role === "active") {
-                      session.onMarkDone();
-                    } else if (role === "resting") {
-                      session.onSkipRest();
-                    }
+                  // A tap always opens the movement's instructions — in a
+                  // workout or not — or, on a locked tile, the equipment
+                  // prompt. Selection is by swipe/chevrons only; logging a
+                  // set lives solely on the Done circle.
+                  onClick={() => {
+                    if (isLocked) onRequestEquipment(tree.id, i, ex);
+                    else onOpenInstructions({ ...ex, color: tree.color });
                   }}
-                  aria-label={
-                    role === "active" ? `Done with set ${session.setsDone + 1} of ${SETS}`
-                    : role === "resting" ? "Skip 10 seconds of rest"
-                    : ex.name
-                  }
-                  className={actionable ? "press" : undefined}
+                  aria-label={ex.name}
                   style={{
                     position: "relative",
                     flex: 1,
@@ -292,13 +261,12 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
                     boxShadow: isSelected
                       ? `0 2px 8px ${fade(tree.color, 0.18)}, 0 1px 3px rgba(40,30,20,0.06)`
                       : isLocked ? "none" : "0 1px 2px rgba(40,30,20,0.04)",
-                    opacity: tileOpacity,
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "center",
                     alignItems: "flex-start",
                     fontFamily: "'DM Sans', sans-serif",
-                    cursor: !inSession || actionable ? "pointer" : "default",
+                    cursor: "pointer",
                     textAlign: "left",
                     transition: "box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.3s ease",
                   }}
@@ -309,9 +277,8 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
                       the selected tile's layout. */}
                   {inSession && !session.dropped && isSelected ? (
                     // Sets done this session (full for finished phases,
-                    // empty for upcoming ones). z-index keeps them visible
-                    // above the full-tile rest overlay.
-                    <span aria-hidden style={{ position: "absolute", top: "12px", left: "12px", zIndex: 2, display: "flex", gap: "5px" }}>
+                    // empty for upcoming ones).
+                    <span aria-hidden style={{ position: "absolute", top: "12px", left: "12px", display: "flex", gap: "5px" }}>
                       {Array.from({ length: SETS }).map((_, j) => (
                         <span key={j} style={{
                           width: "9px",
@@ -337,36 +304,6 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
                       ))}
                     </span>
                   )}
-                  {/* Rest countdown covers the whole tile (name and steps stay
-                      mounted underneath so the tile holds its size); the set
-                      dots ride above it. A tap anywhere still skips 10s via
-                      the button's onClick. */}
-                  {isRestingTile && (
-                    <span style={{
-                      position: "absolute",
-                      inset: 0,
-                      zIndex: 1,
-                      borderRadius: "12px",
-                      background: `linear-gradient(0deg, ${fade(tree.color, 0.1)}, ${fade(tree.color, 0.1)}), #fff`,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "16px",
-                      animation: "rest-overlay-in 0.25s ease",
-                    }}>
-                      <span style={{
-                        fontFamily: "'Fraunces', serif",
-                        fontStyle: "italic",
-                        fontSize: "22px",
-                        fontWeight: 600,
-                        color: tree.color,
-                        lineHeight: 1,
-                      }}>
-                        Rest
-                      </span>
-                      <CircleProgress remaining={session.restRemaining} total={session.restTotal} color={tree.color} size={64} />
-                    </span>
-                  )}
                   <span style={{
                     fontSize: "13.5px",
                     fontWeight: isSelected ? 700 : 500,
@@ -381,54 +318,10 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
                   }}>
                     {ex.name}
                   </span>
-                  {/* Inline instructions, expanded during a session on the
-                      pair in play (and the previewed next pair). Always
-                      mounted, collapsed to a 0px grid row, so the expansion
-                      animates 0 → STEPS_H: a fixed target keeps every tile
-                      the same expanded size (and keeps the growth smooth —
-                      a content-driven height moves as the text rewraps). */}
-                  <span
-                    aria-hidden={!showSteps}
-                    style={{
-                      display: "grid",
-                      alignSelf: "stretch",
-                      gridTemplateRows: showSteps ? `${STEPS_H}px` : "0px",
-                      opacity: showSteps ? 1 : 0,
-                      // The box expands with the tile, but the text waits for
-                      // the expansion to (nearly) finish before fading in, so
-                      // it's never seen rewrapping mid-animation; on collapse
-                      // it vanishes quickly for the same reason.
-                      transition: showSteps
-                        ? `grid-template-rows ${EXPAND_MS}ms ${EXPAND_EASE}, opacity 0.3s ease ${EXPAND_MS - 120}ms`
-                        : `grid-template-rows ${EXPAND_MS}ms ${EXPAND_EASE}, opacity 0.12s ease`,
-                    }}
-                  >
-                    <span style={{ display: "block", overflow: "hidden", minHeight: 0 }}>
-                    <span style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "10px 2px 2px" }}>
-                      {(ex.steps || []).map((s, k) => (
-                        <span key={k} style={{
-                          display: "flex",
-                          gap: "7px",
-                          fontSize: "11.5px",
-                          lineHeight: 1.45,
-                          fontWeight: 500,
-                          color: "#5a5248",
-                          whiteSpace: "normal",
-                          textAlign: "left",
-                        }}>
-                          <span style={{ color: tree.color, fontWeight: 700, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
-                            {k + 1}
-                          </span>
-                          <span style={{ minWidth: 0 }}>{s}</span>
-                        </span>
-                      ))}
-                    </span>
-                    </span>
-                  </span>
                 </button>
-                {/* Hidden during a session — instructions render inline in the
-                    expanded tile instead. */}
-                {isSelected && !isLocked && !inSession && (
+                {/* Stays available mid-session (on rows still in the workout)
+                    so instructions are one tap away. */}
+                {isSelected && !isLocked && (!inSession || !session.dropped) && (
                   <button
                     type="button"
                     aria-label={`How to do ${ex.name}`}
@@ -498,6 +391,47 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
           {/* Trailing spacer lets tile[last] reach the viewport center at max scroll. */}
           <div style={{ flex: `0 0 ${SPACER}` }} aria-hidden />
         </div>
+        {/* Action circle: floats on its own beside the active tile in the
+            highlighted row. A green Done logs the set; once tapped it turns
+            into the rest button — countdown inside, progress ring around the
+            outside — and a tap skips 10s. Drawn in one SVG viewBox so it
+            scales down whole on narrow viewports. Keyed on role so each
+            state pops in fresh. */}
+        {highlighted && (
+          <button
+            type="button"
+            onClick={session.role === "active" ? session.onMarkDone : session.onSkipRest}
+            aria-label={session.role === "active"
+              ? `Done with set ${session.setsDone + 1} of ${SETS}`
+              : "Skip 10 seconds of rest"}
+            className="press"
+            style={{
+              position: "absolute",
+              left: NOTE_LEFT,
+              right: "8px",
+              // Centered on the row, overhanging it a little (no transform —
+              // the .press scale owns that).
+              top: `calc(50% - ${ACTION_SIZE / 2}px)`,
+              height: `${ACTION_SIZE}px`,
+              zIndex: 1,
+              padding: 0,
+              background: "none",
+              border: "none",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            <ActionCircle
+              key={session.role}
+              resting={session.role === "resting"}
+              remaining={session.restRemaining}
+              total={session.restTotal}
+              gradId={`done-grad-${tree.id}`}
+            />
+          </button>
+        )}
         <div style={{
           position: "absolute",
           left: 0,
@@ -514,10 +448,6 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
           lineHeight: 1.15,
           pointerEvents: "none",
           zIndex: 1,
-          // The expanded tile slides under the label's spot, so the label
-          // bows out while its row is in play.
-          opacity: rowExpanded ? 0 : 1,
-          transition: "opacity 0.3s ease",
         }}>
           <div>{tree.name}</div>
         </div>
@@ -580,44 +510,78 @@ function Chevron({ direction }) {
   );
 }
 
-function CircleProgress({ remaining, total, color, size }) {
-  const strokeWidth = Math.max(4, Math.round(size / 13));
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
+// viewBox size. The Done circle fills it edge to edge; the rest ring traces
+// that same outer edge, so the button keeps its size as it flips to rest.
+const ACTION_VB = 56;
+const RING_SW = 3;
+const RING_R = ACTION_VB / 2 - RING_SW / 2 - 0.5;
+const CORE_R = 22;
+const DONE_R = ACTION_VB / 2 - 1; // 1 unit spare for the drop shadow
+
+function ActionCircle({ resting, remaining, total, gradId }) {
+  const c = ACTION_VB / 2;
+  const circumference = 2 * Math.PI * RING_R;
   const pct = total > 0 ? (total - remaining) / total : 0;
-  const dashOffset = circumference * (1 - pct);
   return (
-    <span style={{ position: "relative", width: size, height: size, display: "inline-block", flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ transform: "rotate(-90deg)", display: "block" }}>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#efeae0" strokeWidth={strokeWidth} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth={strokeWidth}
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-          strokeLinecap="round"
-          style={{ transition: "stroke-dashoffset 0.3s linear" }}
-        />
-      </svg>
-      <span style={{
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "'Fraunces', serif",
-        fontSize: `${Math.round(size * 0.29)}px`,
-        fontWeight: 500,
-        color: "#3a352e",
-        fontVariantNumeric: "tabular-nums",
-        lineHeight: 1,
-      }}>
-        {fmt(remaining)}
-      </span>
-    </span>
+    <svg
+      viewBox={`0 0 ${ACTION_VB} ${ACTION_VB}`}
+      aria-hidden
+      style={{
+        // ACTION_SIZE tall; shrinks (staying round) if the space beside the
+        // tile is narrower than that.
+        height: "100%",
+        width: "auto",
+        maxWidth: "100%",
+        aspectRatio: "1",
+        display: "block",
+        overflow: "visible",
+        animation: "action-in 0.25s ease",
+      }}
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#7da06c" />
+          <stop offset="1" stopColor={BRAND} />
+        </linearGradient>
+      </defs>
+      {resting ? (
+        <>
+          <circle cx={c} cy={c} r={RING_R} fill="none" stroke="#e8e2d5" strokeWidth={RING_SW} />
+          <circle
+            cx={c}
+            cy={c}
+            r={RING_R}
+            fill="none"
+            stroke={BRAND}
+            strokeWidth={RING_SW}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - pct)}
+            transform={`rotate(-90 ${c} ${c})`}
+            style={{ transition: "stroke-dashoffset 0.3s linear" }}
+          />
+          <circle cx={c} cy={c} r={CORE_R} fill="#fffdf9" stroke={fade(BRAND, 0.3)} strokeWidth="1" />
+          <text x={c} y={c - 2} textAnchor="middle" fontFamily="'Fraunces', serif" fontStyle="italic" fontWeight="600" fontSize="12.5" fill={BRAND}>
+            Rest
+          </text>
+          <text x={c} y={c + 11} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="12" fill="#3a352e" style={{ fontVariantNumeric: "tabular-nums" }}>
+            {fmt(remaining)}
+          </text>
+        </>
+      ) : (
+        <>
+          <circle
+            cx={c}
+            cy={c}
+            r={DONE_R}
+            fill={`url(#${gradId})`}
+            style={{ filter: `drop-shadow(0 2px 3px ${fade(BRAND, 0.4)})` }}
+          />
+          <text x={c} y={c + 4} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="13" letterSpacing="0.3" fill="#fff">
+            Done
+          </text>
+        </>
+      )}
+    </svg>
   );
 }
