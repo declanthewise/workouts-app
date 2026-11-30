@@ -4,10 +4,9 @@
 export const EQUIPMENT = [
   { id: "bar", name: "Pull-up bar", article: "a", blurb: "A doorway or wall-mounted bar." },
   { id: "rings", name: "Gymnastic rings", article: "", blurb: "Adjustable straps you can hang high or set low." },
-  { id: "parallettes", name: "Parallettes", article: "", blurb: "Low push-up bars for dips and support holds." },
-  { id: "band", name: "Resistance band", article: "a", blurb: "A long loop band for assisted pull-ups and presses." },
+  { id: "dipbars", name: "Dip bars", article: "", blurb: "Parallel bars high enough to dip on — a dip station, tall parallettes, or two sturdy chairs." },
+  { id: "band", name: "Resistance band", article: "a", blurb: "A long loop band for Nordic curls and Pallof presses." },
   { id: "abwheel", name: "Ab wheel", article: "an", blurb: "A wheel with handles for rollouts." },
-  { id: "weight", name: "Dumbbell or kettlebell", article: "a", blurb: "Any single free weight." },
 ];
 
 export const EQUIPMENT_NAME = Object.fromEntries(EQUIPMENT.map((e) => [e.id, e.name]));

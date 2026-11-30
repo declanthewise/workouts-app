@@ -1,4 +1,5 @@
 import { EQUIPMENT } from "../data/equipment";
+import { BRAND } from "../theme";
 
 export default function MyGym({ owned, onToggle }) {
   return (
@@ -12,88 +13,63 @@ export default function MyGym({ owned, onToggle }) {
     }}>
       <p style={{ margin: "0 0 18px", fontSize: "14px", lineHeight: 1.55, color: "#5a5248" }}>
         Tell Homebody what you own and it unlocks the movements that gear makes possible.
-        Everything else stays bodyweight-only.
+        Moves that need gear will be grayed out. Tap{" "}
+        <strong style={{ fontWeight: 600 }}>+</strong> to add gear for that move.
       </p>
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        {EQUIPMENT.map((e) => {
-          const on = owned.has(e.id);
-          return (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => onToggle(e.id)}
-              aria-pressed={on}
-              className="press"
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "14px",
-                width: "100%",
-                textAlign: "left",
-                padding: "14px 16px",
-                borderRadius: "12px",
-                border: `1px solid ${on ? "#6f9161" : "#ece5d8"}`,
-                background: on ? "#f3f6ef" : "#fffdf9",
-                cursor: "pointer",
-                fontFamily: "'DM Sans', sans-serif",
-                boxShadow: on ? "0 2px 10px rgba(111,145,97,0.18)" : "0 1px 2px rgba(40,30,20,0.04)",
-                transition: "border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease",
-              }}
-            >
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{
-                  display: "block",
-                  fontSize: "15px",
-                  fontWeight: 600,
-                  color: "#3a352e",
-                  marginBottom: "3px",
-                }}>
-                  {e.name}
-                </span>
-                <span style={{
-                  display: "block",
-                  fontSize: "12.5px",
-                  lineHeight: 1.45,
-                  color: "#7a7264",
-                }}>
-                  {e.blurb}
-                </span>
-              </span>
-              <Switch on={on} />
-            </button>
-          );
-        })}
-      </div>
+      <GearChecklist owned={owned} onToggle={onToggle} />
     </div>
   );
 }
 
-function Switch({ on }) {
+// The gear checklist — shared by My Gym and the first-launch onboarding.
+export function GearChecklist({ owned, onToggle }) {
   return (
-    <span
-      aria-hidden
-      style={{
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      {EQUIPMENT.map((e) => (
+        <CheckRow key={e.id} label={e.name} checked={owned.has(e.id)} onChange={() => onToggle(e.id)} />
+      ))}
+    </div>
+  );
+}
+
+function CheckRow({ label, checked, onChange }) {
+  return (
+    <label style={{
+      position: "relative",
+      display: "flex",
+      alignItems: "center",
+      gap: "12px",
+      padding: "10px 2px",
+      fontSize: "14.5px",
+      color: "#3a352e",
+      cursor: "pointer",
+      borderBottom: "1px solid #f1ebe0",
+    }}>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        style={{ position: "absolute", opacity: 0, pointerEvents: "none" }}
+      />
+      <span aria-hidden style={{
         flexShrink: 0,
-        marginTop: "2px",
-        width: "42px",
-        height: "24px",
-        borderRadius: "999px",
-        background: on ? "#6f9161" : "#d6cfc1",
-        position: "relative",
-        transition: "background 0.15s ease",
-      }}
-    >
-      <span style={{
-        position: "absolute",
-        top: "2px",
-        left: on ? "20px" : "2px",
         width: "20px",
         height: "20px",
-        borderRadius: "50%",
-        background: "#fff",
-        boxShadow: "0 1px 2px rgba(40,30,20,0.25)",
-        transition: "left 0.15s ease",
-      }} />
-    </span>
+        borderRadius: "6px",
+        border: `1.5px solid ${checked ? BRAND : "#cfc7b8"}`,
+        background: checked ? BRAND : "#fffdf9",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        transition: "background 0.15s ease, border-color 0.15s ease",
+      }}>
+        {checked && (
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+      {label}
+    </label>
   );
 }

@@ -7,7 +7,7 @@ import About from "./components/About";
 import MyGym from "./components/MyGym";
 import Instructions from "./components/Instructions";
 import EquipmentPrompt from "./components/EquipmentPrompt";
-import Welcome from "./components/Welcome";
+import Onboarding from "./components/Onboarding";
 import StopConfirm from "./components/StopConfirm";
 import useWorkoutSession from "./useWorkoutSession";
 
@@ -42,7 +42,9 @@ function loadOwned() {
     if (!raw) return new Set();
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return new Set();
-    return new Set(arr.filter((id) => EQUIPMENT_IDS.has(id)));
+    // "parallettes" was renamed to "dipbars"; carry old saves over.
+    const ids = arr.map((id) => (id === "parallettes" ? "dipbars" : id));
+    return new Set(ids.filter((id) => EQUIPMENT_IDS.has(id)));
   } catch {
     return new Set();
   }
@@ -550,7 +552,7 @@ export default function App() {
           )}
         </div>
       </div>
-      <Welcome open={showWelcome} onClose={dismissWelcome} />
+      <Onboarding open={showWelcome} owned={owned} onToggle={toggleEquipment} onClose={dismissWelcome} />
       <StopConfirm
         open={confirmStop}
         onKeep={() => setConfirmStop(false)}

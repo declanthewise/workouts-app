@@ -23,11 +23,6 @@ export const TREES = [
         "Lower yourself as slowly as possible — aim for 5+ seconds.",
         "Reset and repeat.",
       ] },
-      { name: "Band-assisted Pull-ups", equipment: [["bar"], ["band"]], steps: [
-        "Loop a resistance band over the bar and step (or kneel) into it.",
-        "Pull until your chin clears the bar, letting the band help at the bottom.",
-        "Lower under control. Use a thinner band as you get stronger.",
-      ] },
       { name: "Pull-ups", equipment: [["bar"]], steps: [
         "Hang from the bar, hands just wider than shoulders.",
         "Pull until your chin clears the bar.",
@@ -52,6 +47,11 @@ export const TREES = [
       ] },
       { name: "Squat", steps: [
         "Stand with feet roughly shoulder-width, toes slightly out.",
+        "Sit back and down until hips drop below knees, chest up.",
+        "Drive through mid-foot to stand.",
+      ] },
+      { name: "Weighted Squats", steps: [
+        "Hold a weight at your chest, feet shoulder-width, toes slightly out.",
         "Sit back and down until hips drop below knees, chest up.",
         "Drive through mid-foot to stand.",
       ] },
@@ -80,6 +80,11 @@ export const TREES = [
         "Squat down until the rear knee taps the floor.",
         "Stand back up. Switch sides.",
       ] },
+      { name: "Weighted Shrimp Squats", steps: [
+        "Hold a weight at your chest, rear foot bent up behind you.",
+        "Squat down until the rear knee taps the floor.",
+        "Stand back up under control. Switch sides.",
+      ] },
     ],
   },
   {
@@ -87,25 +92,25 @@ export const TREES = [
     name: "Dip",
     color: "#6f9161",
     nodes: [
-      { name: "Parallel Bar Support Hold", equipment: [["parallettes", "rings"]], steps: [
-        "Grip parallel bars, press up to fully straight arms.",
-        "Pack shoulders down, brace core, point toes.",
+      { name: "Support Hold", equipment: [["dipbars", "rings"]], steps: [
+        "Grip dip bars or rings and press up to straight arms.",
+        "Pack shoulders down, brace core, point toes. On rings, turn them slightly out.",
         "Hold for time.",
       ] },
-      { name: "Negative Dips", equipment: [["parallettes", "rings"]], steps: [
-        "Start at the top with straight arms.",
+      { name: "Negative Dips", equipment: [["dipbars", "rings"]], steps: [
+        "Start at the top of a support on dip bars or rings, arms straight.",
         "Lower slowly until shoulders dip below elbows — aim for 3–5 seconds.",
-        "Use legs to return to the top and repeat.",
+        "Use legs to return to the top. On rings, keep them close to your body.",
       ] },
-      { name: "Parallel Bar Dips", equipment: [["parallettes", "rings"]], steps: [
-        "Support yourself on parallel bars, arms straight.",
-        "Lower until shoulders drop below elbows.",
+      { name: "Dips", equipment: [["dipbars", "rings"]], steps: [
+        "Support yourself on dip bars or rings, arms straight.",
+        "Lower until shoulders drop below elbows. On rings, keep them close to your body.",
         "Press back up to fully straight arms.",
       ] },
-      { name: "Ring Dips", equipment: [["rings"]], steps: [
-        "Support on rings with arms straight, rings turned slightly out.",
-        "Lower until shoulders drop below elbows, keeping rings close.",
-        "Press up and turn the rings outward at the top.",
+      { name: "Weighted Dips", equipment: [["dipbars", "rings"]], steps: [
+        "Add load via a dip belt or a dumbbell held between the feet.",
+        "On dip bars or rings, lower until shoulders drop below elbows.",
+        "Press back up to fully straight arms.",
       ] },
     ],
   },
@@ -114,8 +119,13 @@ export const TREES = [
     name: "Hinge",
     color: "#6f9161",
     nodes: [
-      { name: "Romanian Deadlift", equipment: [["weight"]], steps: [
-        "Stand holding a weight, feet hip-width, slight knee bend.",
+      { name: "Romanian Deadlift", steps: [
+        "Stand with feet hip-width, slight knee bend, arms hanging in front.",
+        "Hinge at the hips, pushing them back, keeping the back flat.",
+        "Drive hips forward to stand, squeezing glutes at the top.",
+      ] },
+      { name: "Weighted Deadlift", steps: [
+        "Hold a weight in front of your thighs, feet hip-width.",
         "Hinge at the hips, pushing them back, keeping the back flat.",
         "Drive hips forward to stand, squeezing glutes at the top.",
       ] },
@@ -124,12 +134,17 @@ export const TREES = [
         "Hinge forward, extending the free leg straight behind for counterbalance.",
         "Return to standing. Switch legs.",
       ] },
-      { name: "Banded Nordic Curl", equipment: [["band"]], steps: [
+      { name: "Banded Nordic Curl Negatives", equipment: [["band"]], steps: [
+        "Kneel with ankles anchored; loop a band across your chest, anchored in front.",
+        "Keeping hips extended, lower torso toward the floor as slowly as you can.",
+        "Catch with your hands and push back up to start.",
+      ] },
+      { name: "Banded Nordic Curls", equipment: [["band"]], steps: [
         "Kneel with ankles anchored; loop a band across your chest, anchored in front.",
         "Keeping hips extended, lower torso toward the floor.",
         "Pull with your hamstrings to return upright.",
       ] },
-      { name: "Nordic Curl", steps: [
+      { name: "Nordic Curls", steps: [
         "Kneel with ankles anchored, body straight from knees up.",
         "Lower slowly toward the floor, resisting with your hamstrings.",
         "Catch with your hands and push back up to start.",
@@ -141,28 +156,33 @@ export const TREES = [
     name: "Row",
     color: "#b1794a",
     nodes: [
-      { name: "Vertical Rows", equipment: [["bar", "rings"]], steps: [
-        "Grip a bar at chest height, lean back slightly with feet close.",
+      { name: "Vertical Rows", equipment: [["rings"]], steps: [
+        "Set the rings at chest height, grip them and lean back slightly with feet close.",
         "Keeping body rigid, pull chest toward your hands.",
         "Lower under control, arms fully straight.",
       ] },
-      { name: "Incline Rows", equipment: [["bar", "rings"]], steps: [
-        "Grip a bar or rings at about hip height, body inclined.",
-        "Pull chest to the bar, squeezing shoulder blades together.",
+      { name: "Incline Rows", equipment: [["rings"]], steps: [
+        "Set the rings at about hip height, body inclined.",
+        "Pull chest to the rings, squeezing shoulder blades together.",
         "Lower slowly, arms fully extended.",
       ] },
-      { name: "Horizontal Rows", equipment: [["bar", "rings"]], steps: [
-        "Set bar or rings so your body is parallel to the floor when hanging.",
+      { name: "Horizontal Rows", equipment: [["rings"]], steps: [
+        "Set the rings so your body is parallel to the floor when hanging.",
         "Pull chest to your hands while keeping the body rigid.",
         "Lower under control to straight arms.",
       ] },
-      { name: "Wide Rows", equipment: [["bar", "rings"]], steps: [
-        "Grip the bar or rings wider than shoulder-width, body horizontal.",
+      { name: "Wide Rows", equipment: [["rings"]], steps: [
+        "Grip the rings wider than shoulder-width, body horizontal.",
         "Pull with elbows flared out to around 90°.",
         "Lower slowly, arms fully extended.",
       ] },
+      { name: "Weighted Inverted Rows", equipment: [["rings"]], steps: [
+        "Rest a weight on your hips or wear a weight vest, body horizontal.",
+        "Pull chest to your hands while keeping the body rigid.",
+        "Lower under control to straight arms.",
+      ] },
       { name: "Archer Rows", equipment: [["rings"]], steps: [
-        "Hang from rings with body horizontal.",
+        "Hang from the rings with body horizontal.",
         "Pull toward one ring while the other arm straightens out to the side.",
         "Lower with control, then repeat to the opposite side.",
       ] },
@@ -210,11 +230,6 @@ export const TREES = [
         "Squeeze glutes and brace abs so your hips don't sag or pike.",
         "Hold for time, breathing normally.",
       ] },
-      { name: "Ring Ab Rollouts", equipment: [["rings"]], steps: [
-        "Kneel holding rings at shoulder height, arms straight.",
-        "Roll the rings forward overhead, body straight.",
-        "Pull the rings back in with your abs.",
-      ] },
       { name: "Ab Wheel Rollouts", equipment: [["abwheel"]], steps: [
         "Kneel holding an ab wheel, arms straight.",
         "Roll forward as far as you can keep a flat back.",
@@ -248,11 +263,6 @@ export const TREES = [
         "Lie face-down on a bench with hips at the edge, legs hanging.",
         "Raise legs to slightly above parallel, squeezing the glutes.",
         "Lower under control.",
-      ] },
-      { name: "Glute-Ham Raise", steps: [
-        "Kneel with ankles anchored, thighs supported on a pad.",
-        "Lower your upper body toward the floor, hinging at the knees with hips extended.",
-        "Contract hamstrings and glutes to return upright.",
       ] },
     ],
   },

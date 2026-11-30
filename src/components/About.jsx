@@ -23,6 +23,15 @@ export default function About() {
         {" "}— a beginner-friendly calisthenics program you can run at home with minimal equipment.
       </p>
 
+      <Section title="Using Homebody">
+        <ul style={listStyle}>
+          <li>Swipe each row to pick the variation you're working on.</li>
+          <li>Tap <strong style={{ fontWeight: 600 }}>?</strong> on a tile for step-by-step instructions.</li>
+          <li>Grayed moves need gear. Tap <strong style={{ fontWeight: 600 }}>+</strong> on one, or open <strong style={{ fontWeight: 600 }}>My Gym</strong>, to unlock them.</li>
+          <li>Hit <strong style={{ fontWeight: 600 }}>Start workout</strong> for a guided session with timed rests.</li>
+        </ul>
+      </Section>
+
       <Section title="The routine">
         Three days per week, about 60 minutes per session. After a 5–10 minute warm-up, you alternate through three strength pairs and finish with a core triplet.
       </Section>

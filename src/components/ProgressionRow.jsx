@@ -13,7 +13,7 @@ const EXPAND_EASE = "cubic-bezier(0.25, 0.9, 0.35, 1)";
 // Fixed height of the open steps box, so every tile expands to the exact
 // same size and holds it (a content-driven height would re-fit itself after
 // the text rewraps at the expanded width). Sized to the tallest steps at the
-// narrowest supported viewport (Band-assisted Pull-ups @ 320px ≈ 125px) —
+// narrowest supported viewport (Romanian / Weighted Deadlift @ 320px ≈ 125px) —
 // re-measure if steps text or its font styles change.
 const STEPS_H = 128;
 const LABEL_W = 84;
@@ -106,6 +106,18 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inSession]);
+
+  // Follow selection changes made from outside the row — gear added or removed
+  // (first-launch checklist, a tile's + prompt) re-clamps the level, e.g. to
+  // Ring Pallof Press when there's no band. Swipes set `centered` and the
+  // level together, so a level that disagrees with `centered` came from
+  // elsewhere; jump to it.
+  useEffect(() => {
+    if (inSession || settling || activeLevel == null || activeLevel === centered) return;
+    centerTile(activeLevel);
+    setCentered(activeLevel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeLevel]);
 
   const scrollLocked = inSession || settling;
 
