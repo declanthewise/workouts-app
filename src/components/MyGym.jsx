@@ -7,7 +7,7 @@ export default function MyGym({ owned, onToggle }) {
       flex: 1,
       minHeight: 0,
       overflowY: "auto",
-      padding: "calc(18px + var(--top-inset, 0px)) 18px 16px",
+      padding: "18px 18px 16px",
       fontFamily: "'DM Sans', sans-serif",
       color: "#3a352e",
     }}>

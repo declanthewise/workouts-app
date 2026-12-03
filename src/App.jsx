@@ -17,17 +17,6 @@ const STORAGE_KEY = "homebody.activeLevels.v1";
 const EQUIP_KEY = "homebody.equipment.v1";
 const WELCOME_KEY = "homebody.welcomed.v1";
 
-// Launched from the iOS home screen, iOS 26 softens a ~30px band across the
-// top of the page (its scroll-edge effect; it can't be turned off). Like a
-// native app, content may scroll up under it, but each view's scrolling
-// content starts this far down so nothing sits in the band at rest.
-// navigator.standalone is iOS's own flag; the media query covers the rest.
-const STANDALONE =
-  typeof window !== "undefined" &&
-  (window.navigator.standalone === true ||
-    window.matchMedia?.("(display-mode: standalone)").matches);
-const TOP_INSET = STANDALONE ? 32 : 0;
-
 function loadActiveLevels() {
   const defaults = Object.fromEntries(TREES.map((t) => [t.id, 0]));
   try {
@@ -193,9 +182,8 @@ export default function App() {
     const box = scroller.getBoundingClientRect();
     const top = caption.getBoundingClientRect().top - box.top;
     const bottom = lastRow.getBoundingClientRect().bottom - box.top;
-    // Keep the caption below the top inset (iOS's blurred band).
-    if (top >= TOP_INSET && bottom <= scroller.clientHeight) return;
-    scroller.scrollTo({ top: scroller.scrollTop + top - TOP_INSET, behavior: "smooth" });
+    if (top >= 0 && bottom <= scroller.clientHeight) return;
+    scroller.scrollTo({ top: scroller.scrollTop + top, behavior: "smooth" });
   }, [ws?.focusPhaseIdx, ws?.isComplete]);
 
   // Sliding underline that glides between the active page's title across the header.
@@ -252,8 +240,6 @@ export default function App() {
         flexDirection: "column",
         overflow: "hidden",
         paddingTop: "env(safe-area-inset-top, 0px)",
-        // Read by About and My Gym for their own scroll padding.
-        "--top-inset": `${TOP_INSET}px`,
       }}>
         <div style={{
           maxWidth: "480px",
@@ -273,7 +259,7 @@ export default function App() {
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            padding: `${6 + TOP_INSET}px 0 10px`,
+            padding: "6px 0 10px",
             minHeight: 0,
             overflowY: "auto",
             scrollbarWidth: "none",
