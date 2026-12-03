@@ -553,6 +553,14 @@ function ActionCircle({ resting, remaining, total, gradId }) {
           <stop offset="0" stopColor="#7da06c" />
           <stop offset="1" stopColor={BRAND} />
         </linearGradient>
+        {/* Edge light: a bright lip along the top, a darker one along the
+            bottom — the circle's version of the pill buttons' inset highlight. */}
+        <linearGradient id={`${gradId}-rim`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.45" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.7" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.14" />
+        </linearGradient>
       </defs>
       {resting ? (
         <>
@@ -570,7 +578,15 @@ function ActionCircle({ resting, remaining, total, gradId }) {
             transform={`rotate(-90 ${c} ${c})`}
             style={{ transition: "stroke-dashoffset 0.3s linear" }}
           />
-          <circle cx={c} cy={c} r={CORE_R} fill="#fffdf9" stroke={fade(BRAND, 0.3)} strokeWidth="1" />
+          <circle
+            cx={c}
+            cy={c}
+            r={CORE_R}
+            fill="#fffdf9"
+            stroke={fade(BRAND, 0.3)}
+            strokeWidth="1"
+            style={{ filter: "drop-shadow(0 1.5px 2px rgba(40,30,20,0.14))" }}
+          />
           <text x={c} y={c - 2} textAnchor="middle" fontFamily="'Fraunces', serif" fontStyle="italic" fontWeight="600" fontSize="12.5" fill={BRAND}>
             Rest
           </text>
@@ -585,9 +601,19 @@ function ActionCircle({ resting, remaining, total, gradId }) {
             cy={c}
             r={DONE_R}
             fill={`url(#${gradId})`}
-            style={{ filter: `drop-shadow(0 2px 3px ${fade(BRAND, 0.4)})` }}
+            style={{ filter: `drop-shadow(0 2.5px 3.5px ${fade(BRAND, 0.5)})` }}
           />
-          <text x={c} y={c + 4} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="13" letterSpacing="0.3" fill="#fff">
+          <circle cx={c} cy={c} r={DONE_R - 0.75} fill="none" stroke={`url(#${gradId}-rim)`} strokeWidth="1.5" />
+          {/* A check above the label says "log it" at a glance. */}
+          <path
+            d={`M${c - 5} ${c - 6.5} l3.4 3.4 l6.6 -6.8`}
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <text x={c} y={c + 11} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="12" letterSpacing="0.3" fill="#fff">
             Done
           </text>
         </>

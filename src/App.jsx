@@ -146,9 +146,9 @@ export default function App() {
   };
 
   const isHome = view === "home";
-  // A fresh workout can only be started from home; during a session the
-  // Start slot holds the Stop workout button instead.
-  const canStart = !workoutActive && isHome;
+  // Start workout works from any view (it returns to home, where the session
+  // plays out); during a session the Start slot holds Stop workout instead.
+  const canStart = !workoutActive;
 
   // The session runs inside the home rows; navigating away doesn't pause it —
   // rest is rest, the clock keeps running until the workout is stopped.
@@ -235,15 +235,113 @@ export default function App() {
         color: "#3a352e",
         fontFamily: "'DM Sans', sans-serif",
         height: "100dvh",
+        // Keep content out from under the iOS status bar in a home-screen web app.
+        paddingTop: "env(safe-area-inset-top, 0px)",
+        boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
       }}>
         <div style={{
+          maxWidth: "480px",
+          margin: "0 auto",
+          width: "100%",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
+        }}>
+          {view === "about" ? (
+            <About />
+          ) : view === "gym" ? (
+            <MyGym owned={owned} onToggle={toggleEquipment} />
+          ) : (
+          <div className="rows-scroller" ref={rowsRef} style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            padding: "6px 0 10px",
+            minHeight: 0,
+            overflowY: "auto",
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+            WebkitOverflowScrolling: "touch",
+          }}>
+            {TREES.map((t, idx) => {
+              const caption = { 0: "First Pair", 2: "Second Pair", 4: "Third Pair", 6: "Core Triplet" }[idx];
+              // Captions land on even indices; each starts phase idx/2.
+              const captionDim = ws && (ws.isComplete || idx / 2 !== ws.focusPhaseIdx);
+              return (
+                <Fragment key={t.id}>
+                  {caption && (
+                    <div ref={(el) => (captionRefs.current[idx / 2] = el)} style={{
+                      padding: idx === 0 ? "6px 18px 2px" : "12px 18px 2px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                      flexShrink: 0,
+                      opacity: captionDim ? 0.45 : 1,
+                      transition: "opacity 0.3s ease",
+                    }}>
+                      <span aria-hidden style={{
+                        flex: 1,
+                        height: "1px",
+                        background: `linear-gradient(to right, transparent, ${fade(t.color, 0.45)})`,
+                      }} />
+                      <span style={{
+                        fontFamily: "'Fraunces', serif",
+                        fontStyle: "italic",
+                        fontSize: "14.5px",
+                        fontWeight: 500,
+                        letterSpacing: "0.3px",
+                        color: t.color,
+                      }}>
+                        {caption}
+                      </span>
+                      <span aria-hidden style={{
+                        flex: 1,
+                        height: "1px",
+                        background: `linear-gradient(to left, transparent, ${fade(t.color, 0.45)})`,
+                      }} />
+                    </div>
+                  )}
+                  <ProgressionRow
+                    tree={t}
+                    activeLevel={activeLevels[t.id]}
+                    owned={owned}
+                    session={ws ? {
+                      ...ws.rowState(idx),
+                      level: ws.levels[t.id],
+                      restRemaining: ws.restRemaining,
+                      restTotal: ws.restTotal,
+                      onMarkDone: ws.markDone,
+                      onSkipRest: ws.skipRest,
+                    } : null}
+                    onLevelChange={(treeId, level) =>
+                      setActiveLevels((prev) =>
+                        prev[treeId] === level ? prev : { ...prev, [treeId]: level }
+                      )
+                    }
+                    onOpenInstructions={setOpenExercise}
+                    onRequestEquipment={(treeId, nodeIndex, node) =>
+                      setEquipPrompt({ treeId, nodeIndex, node })
+                    }
+                    rowRef={(el) => (rowRefs.current[idx] = el)}
+                  />
+                </Fragment>
+              );
+            })}
+          </div>
+          )}
+        </div>
+        {/* The header sits at the bottom of the screen, within thumb reach. */}
+        <div style={{
           backgroundColor: "#f6f2ea",
           backgroundImage: GRAIN,
-          borderBottom: "1px solid #e3dccd",
-          boxShadow: "0 1px 4px rgba(40,30,20,0.05)",
+          borderTop: "1px solid #e3dccd",
+          boxShadow: "0 -1px 4px rgba(40,30,20,0.05)",
+          // Clear the iPhone home indicator in a home-screen web app.
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
           flexShrink: 0,
           width: "100%",
           position: "relative",
@@ -358,98 +456,6 @@ export default function App() {
             )}
           </div>
         </div>
-        <div style={{
-          maxWidth: "480px",
-          margin: "0 auto",
-          width: "100%",
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          minHeight: 0,
-        }}>
-          {view === "about" ? (
-            <About />
-          ) : view === "gym" ? (
-            <MyGym owned={owned} onToggle={toggleEquipment} />
-          ) : (
-          <div className="rows-scroller" ref={rowsRef} style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            padding: "6px 0 10px",
-            minHeight: 0,
-            overflowY: "auto",
-            scrollbarWidth: "none",
-            msOverflowStyle: "none",
-            WebkitOverflowScrolling: "touch",
-          }}>
-            {TREES.map((t, idx) => {
-              const caption = { 0: "First Pair", 2: "Second Pair", 4: "Third Pair", 6: "Core Triplet" }[idx];
-              // Captions land on even indices; each starts phase idx/2.
-              const captionDim = ws && (ws.isComplete || idx / 2 !== ws.focusPhaseIdx);
-              return (
-                <Fragment key={t.id}>
-                  {caption && (
-                    <div ref={(el) => (captionRefs.current[idx / 2] = el)} style={{
-                      padding: idx === 0 ? "6px 18px 2px" : "12px 18px 2px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "12px",
-                      flexShrink: 0,
-                      opacity: captionDim ? 0.45 : 1,
-                      transition: "opacity 0.3s ease",
-                    }}>
-                      <span aria-hidden style={{
-                        flex: 1,
-                        height: "1px",
-                        background: `linear-gradient(to right, transparent, ${fade(t.color, 0.45)})`,
-                      }} />
-                      <span style={{
-                        fontFamily: "'Fraunces', serif",
-                        fontStyle: "italic",
-                        fontSize: "14.5px",
-                        fontWeight: 500,
-                        letterSpacing: "0.3px",
-                        color: t.color,
-                      }}>
-                        {caption}
-                      </span>
-                      <span aria-hidden style={{
-                        flex: 1,
-                        height: "1px",
-                        background: `linear-gradient(to left, transparent, ${fade(t.color, 0.45)})`,
-                      }} />
-                    </div>
-                  )}
-                  <ProgressionRow
-                    tree={t}
-                    activeLevel={activeLevels[t.id]}
-                    owned={owned}
-                    session={ws ? {
-                      ...ws.rowState(idx),
-                      level: ws.levels[t.id],
-                      restRemaining: ws.restRemaining,
-                      restTotal: ws.restTotal,
-                      onMarkDone: ws.markDone,
-                      onSkipRest: ws.skipRest,
-                    } : null}
-                    onLevelChange={(treeId, level) =>
-                      setActiveLevels((prev) =>
-                        prev[treeId] === level ? prev : { ...prev, [treeId]: level }
-                      )
-                    }
-                    onOpenInstructions={setOpenExercise}
-                    onRequestEquipment={(treeId, nodeIndex, node) =>
-                      setEquipPrompt({ treeId, nodeIndex, node })
-                    }
-                    rowRef={(el) => (rowRefs.current[idx] = el)}
-                  />
-                </Fragment>
-              );
-            })}
-          </div>
-          )}
-        </div>
       </div>
       <Onboarding open={showWelcome} owned={owned} onToggle={toggleEquipment} onClose={dismissWelcome} />
       {/* Start workout opens the warm-up first; its Start begins the session. */}
@@ -458,6 +464,7 @@ export default function App() {
         onCancel={() => setShowWarmUp(false)}
         onStart={() => {
           setShowWarmUp(false);
+          setView("home");
           setWorkoutActive(true);
         }}
       />
@@ -497,6 +504,7 @@ const NavLink = forwardRef(function NavLink({ onClick, active, children }, ref) 
         fontFamily: "'DM Sans', sans-serif",
         fontSize: "13px",
         fontWeight: 500,
+        whiteSpace: "nowrap",
         color: active ? "#3a352e" : "#8a8276",
         transition: "color 0.2s ease",
       }}
