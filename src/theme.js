@@ -24,5 +24,34 @@ export const BRAND_GRADIENT = "linear-gradient(180deg, #7da06c, #6f9161)";
 export const STOP = "#b04a42";
 export const STOP_GRADIENT = "linear-gradient(180deg, #c25a50, #b04a42)";
 
+// Chrome fill: the footer, the top band under the status bar, and the body
+// (so iOS paints the status-bar strip in the same color).
+export const CHROME = "#f6f2ea";
+export const CHROME_LINE = "#e3dccd";
+
 // Dialog backdrop dimming, shared by every overlay.
 export const DIM_OVERLAY = "linear-gradient(rgba(40,30,20,0.45), rgba(40,30,20,0.45))";
+
+// Dialog overlays: a full-screen click catcher (OVERLAY_FRAME) whose dimmed
+// area (overlayDim) stops at the top hairline and the footer, so the status
+// bar strip, the top band and the footer never dim. App.jsx publishes the
+// footer's height as --footer-h.
+export const OVERLAY_FRAME = {
+  position: "fixed",
+  inset: 0,
+  boxSizing: "border-box",
+  display: "flex",
+  flexDirection: "column",
+  paddingTop: "calc(env(safe-area-inset-top, 0px) + 1px)",
+  paddingBottom: "var(--footer-h, 0px)",
+};
+export const overlayDim = (padding) => ({
+  flex: 1,
+  minHeight: 0,
+  boxSizing: "border-box",
+  backgroundImage: DIM_OVERLAY,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding,
+});

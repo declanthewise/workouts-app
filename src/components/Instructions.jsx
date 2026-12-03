@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { fade, DIM_OVERLAY } from "../theme";
+import { fade, OVERLAY_FRAME, overlayDim } from "../theme";
 
 export default function Instructions({ exercise, onClose }) {
   useEffect(() => {
@@ -20,17 +20,9 @@ export default function Instructions({ exercise, onClose }) {
   return (
     <div
       onClick={onClose}
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundImage: DIM_OVERLAY,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px",
-        zIndex: 10,
-      }}
+      style={{ ...OVERLAY_FRAME, zIndex: 10 }}
     >
+      <div style={overlayDim("24px")}>
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -126,6 +118,7 @@ export default function Instructions({ exercise, onClose }) {
             </li>
           ))}
         </ol>
+      </div>
       </div>
     </div>
   );

@@ -18,6 +18,8 @@ const NOTE_LEFT = `calc(50% + ${TILE_W / 2 + 10}px)`;
 // The action circle is a touch bigger than the row (68px), overhanging it
 // slightly top and bottom; it shrinks to stay round on narrow viewports.
 const ACTION_SIZE = 80;
+// The set button is wider than the rest circle so its label fits.
+const DONE_W = 100;
 // The highlight band wraps the row label and the active tile, stopping just
 // past the tile's right edge so the action circle sits outside it.
 const BAND_RIGHT = `calc(50% - ${TILE_W / 2 + 8}px)`;
@@ -538,32 +540,38 @@ const ACTION_BOX = {
 };
 
 function ActionCircle({ resting, remaining, total }) {
-  // Done is styled like the app's other primary buttons (Start workout,
+  // The set button is styled like the app's other primary buttons (Start workout,
   // dialog confirms): a rounded rectangle with the brand gradient, inset top
   // highlight, and soft green shadow.
   if (!resting) {
     return (
       <span style={{
         // Fills the space beside the tile (the action button is a size
-        // container), up to ACTION_SIZE wide and tile height.
-        width: `min(100cqw, ${ACTION_SIZE}px)`,
+        // container), up to DONE_W wide and tile height.
+        width: `min(100cqw, ${DONE_W}px)`,
         height: "62px", // matches the tile's rendered height
         flexShrink: 0,
         animation: "action-in 0.25s ease",
         display: "flex",
+        flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         borderRadius: "10px",
         background: BRAND_GRADIENT,
         boxShadow: `0 2px 6px ${fade(BRAND, 0.35)}, inset 0 1px 0 rgba(255,255,255,0.18)`,
-        fontFamily: "'DM Sans', sans-serif",
-        // Shrinks with the box on narrow viewports so "Done" still fits.
-        fontSize: "min(17px, 30cqw)",
-        fontWeight: 700,
-        letterSpacing: "0.4px",
         color: "#fff",
+        lineHeight: 1.1,
+        textAlign: "center",
       }}>
-        Done
+        {/* Shrinks with the box on narrow viewports so the label fits. */}
+        <span style={{
+          fontFamily: "'DM Sans', sans-serif",
+          fontSize: "min(15px, 15cqw)",
+          fontWeight: 700,
+          letterSpacing: "0.3px",
+        }}>
+          Click to<br />finish set
+        </span>
       </span>
     );
   }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { EQUIPMENT_NAME, EQUIPMENT_ARTICLE, unmetGroups } from "../data/equipment";
-import { fade, BRAND, BRAND_GRADIENT, DIM_OVERLAY } from "../theme";
+import { fade, BRAND, BRAND_GRADIENT, OVERLAY_FRAME, overlayDim } from "../theme";
 
 // Delay between the final answer and closing, so the chosen button's color change
 // is perceptible before the popup dismisses.
@@ -57,17 +57,9 @@ export default function EquipmentPrompt({ prompt, owned, onConfirm, onClose }) {
   return (
     <div
       onClick={onClose}
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundImage: DIM_OVERLAY,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px",
-        zIndex: 10,
-      }}
+      style={{ ...OVERLAY_FRAME, zIndex: 10 }}
     >
+      <div style={overlayDim("24px")}>
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -125,6 +117,7 @@ export default function EquipmentPrompt({ prompt, owned, onConfirm, onClose }) {
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );

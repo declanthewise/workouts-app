@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, forwardRef, Fragment } from "react";
 import { TREES } from "./data/trees";
 import { EQUIPMENT_IDS, nodeUnlocked } from "./data/equipment";
-import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT } from "./theme";
+import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT, CHROME, CHROME_LINE } from "./theme";
 import ProgressionRow from "./components/ProgressionRow";
 import About from "./components/About";
 import MyGym from "./components/MyGym";
@@ -178,6 +178,18 @@ export default function App() {
     return () => ro.disconnect();
   }, [view]);
 
+  // Dialog overlays stop at the footer so it never dims: publish its height.
+  const footerRef = useRef(null);
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el) return;
+    const set = () =>
+      document.documentElement.style.setProperty("--footer-h", `${el.offsetHeight}px`);
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   useEffect(() => {
     const phase = ws ? (ws.isComplete ? "complete" : ws.focusPhaseIdx) : null;
     const prev = prevPhaseRef.current;
@@ -236,7 +248,7 @@ export default function App() {
       />
       <style dangerouslySetInnerHTML={{ __html: `
         html, body { height: 100%; }
-        body { margin: 0; overflow: hidden; background: #faf8f4; }
+        body { margin: 0; overflow: hidden; background: ${CHROME}; }
         #root { height: 100dvh; }
         * { -webkit-tap-highlight-color: transparent; }
         .rows-scroller::-webkit-scrollbar { display: none; }
@@ -257,8 +269,20 @@ export default function App() {
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
-        paddingTop: "env(safe-area-inset-top, 0px)",
       }}>
+        {/* Top band: fills any safe area in the footer's color and closes with
+            the footer's hairline, so the status bar (painted by iOS in the
+            same color) reads as a header. Dialogs never dim it. */}
+        <div aria-hidden style={{
+          flexShrink: 0,
+          height: "env(safe-area-inset-top, 0px)",
+          backgroundColor: CHROME,
+          backgroundImage: GRAIN,
+          borderBottom: `1px solid ${CHROME_LINE}`,
+          boxShadow: "0 1px 4px rgba(40,30,20,0.05)",
+          position: "relative",
+          zIndex: 2,
+        }} />
         <div style={{
           maxWidth: "480px",
           margin: "0 auto",
@@ -289,7 +313,7 @@ export default function App() {
           }}>
             {TREES.map((t, idx) => {
               // Groups (pairs, then the core triplet) start at these indices;
-              // a faint accent hairline in a small gap separates them.
+              // a hairline (the header/footer line color) in a small gap separates them.
               const groupStart = idx === 2 || idx === 4 || idx === 6;
               return (
                 <Fragment key={t.id}>
@@ -306,7 +330,7 @@ export default function App() {
                         height: "1px",
                         // Full strength across most of the width, fading out
                         // only near the screen edges.
-                        background: `linear-gradient(to right, transparent, ${fade(t.color, 0.45)} 15%, ${fade(t.color, 0.45)} 85%, transparent)`,
+                        background: `linear-gradient(to right, transparent, ${CHROME_LINE} 15%, ${CHROME_LINE} 85%, transparent)`,
                       }} />
                     </div>
                   )}
@@ -340,10 +364,10 @@ export default function App() {
           )}
         </div>
         {/* The header sits at the bottom of the screen, within thumb reach. */}
-        <div style={{
-          backgroundColor: "#f6f2ea",
+        <div ref={footerRef} style={{
+          backgroundColor: CHROME,
           backgroundImage: GRAIN,
-          borderTop: "1px solid #e3dccd",
+          borderTop: `1px solid ${CHROME_LINE}`,
           boxShadow: "0 -1px 4px rgba(40,30,20,0.05)",
           // Clear the iPhone home indicator in a home-screen web app.
           paddingBottom: "env(safe-area-inset-bottom, 0px)",

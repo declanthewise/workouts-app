@@ -1,4 +1,4 @@
-import { BRAND_GRADIENT, DIM_OVERLAY } from "../theme";
+import { BRAND_GRADIENT, OVERLAY_FRAME, overlayDim } from "../theme";
 import { GearChecklist } from "./MyGym";
 
 // First-launch screen: before anything else, ask what gear the user has so
@@ -9,17 +9,9 @@ export default function Onboarding({ open, owned, onToggle, onClose }) {
 
   return (
     <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundImage: DIM_OVERLAY,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px 16px",
-        zIndex: 20,
-      }}
+      style={{ ...OVERLAY_FRAME, zIndex: 20 }}
     >
+      <div style={overlayDim("24px 16px")}>
       <div
         role="dialog"
         aria-modal="true"
@@ -86,6 +78,7 @@ export default function Onboarding({ open, owned, onToggle, onClose }) {
             Get started
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
