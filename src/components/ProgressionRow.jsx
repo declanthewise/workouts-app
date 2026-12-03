@@ -12,17 +12,14 @@ const ROW_MIN_H = 68;
 const GAP = 32;
 // Symmetric spacers center tile[0] and tile[last] in the viewport at the scroll extremes.
 const SPACER = `calc(50% - ${TILE_W / 2 + GAP}px)`;
-// The session action circle floats in the highlighted row, centered in the
-// space from just past the active tile to 12px shy of the right edge.
+// The session action button floats in the highlighted row, centered in the
+// space from just past the active tile to 16px shy of the right edge.
 const NOTE_LEFT = `calc(50% + ${TILE_W / 2 + 10}px)`;
-// The action circle is a touch bigger than the row (68px), overhanging it
-// slightly top and bottom; it shrinks to stay round on narrow viewports.
+// The action button's hit area is a touch taller than the row (68px),
+// overhanging it slightly top and bottom.
 const ACTION_SIZE = 80;
-// The set button is wider than the rest circle so its label fits.
+// The set and rest buttons are up to this wide.
 const DONE_W = 100;
-// The highlight band wraps the row label and the active tile, stopping just
-// past the tile's right edge so the action circle sits outside it.
-const BAND_RIGHT = `calc(50% - ${TILE_W / 2 + 8}px)`;
 
 // Previous tiles fully hidden (alpha=0 up to just before the active tile).
 // Active tile opaque. Past the active tile, fades so the next tile shows faded.
@@ -168,7 +165,9 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
           top: 0,
           bottom: 0,
           left: "8px",
-          right: BAND_RIGHT,
+          // Spans the row, wrapping the label, the active tile and the action
+          // button, 8px in from each edge.
+          right: "8px",
           borderRadius: "14px",
           background: fade(tree.color, 0.09),
           border: `1px solid ${fade(tree.color, 0.28)}`,
@@ -403,11 +402,10 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
           {/* Trailing spacer lets tile[last] reach the viewport center at max scroll. */}
           <div style={{ flex: `0 0 ${SPACER}` }} aria-hidden />
         </div>
-        {/* Action circle: floats on its own beside the active tile in the
-            highlighted row. A green Done logs the set; once tapped it turns
-            into the rest button — countdown inside, progress ring around the
-            outside — and a tap skips 10s. Drawn in one SVG viewBox so it
-            scales down whole on narrow viewports. Keyed on role so each
+        {/* Action button: floats on its own beside the active tile in the
+            highlighted row. A green "Click to finish set" logs the set; once
+            tapped it turns into the rest button (same rounded rectangle,
+            "Rest" over the countdown) and a tap skips 10s. Keyed on role so each
             state pops in fresh. */}
         {highlighted && (
           <button
@@ -420,7 +418,9 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
             style={{
               position: "absolute",
               left: NOTE_LEFT,
-              right: "8px",
+              // Inside the highlight band (8px in), with the same 8px gap the
+              // band leaves around the tile.
+              right: "16px",
               // Centered on the row, overhanging it a little (no transform —
               // the .press scale owns that).
               top: `calc(50% - ${ACTION_SIZE / 2}px)`,
@@ -436,11 +436,10 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
               containerType: "size",
             }}
           >
-            <ActionCircle
+            <ActionButton
               key={session.role}
               resting={session.role === "resting"}
               remaining={session.restRemaining}
-              total={session.restTotal}
             />
           </button>
         )}
@@ -522,89 +521,77 @@ function Chevron({ direction }) {
   );
 }
 
-// Rest button viewBox size. The rest ring traces its outer edge, matching the
-// Done circle's size, so the button keeps its size as it flips to rest.
-const ACTION_VB = 56;
-const RING_SW = 3;
-const RING_R = ACTION_VB / 2 - RING_SW / 2 - 0.5;
-const CORE_R = 22;
+// Label sizes, each shrinking with the box only on narrow viewports (below
+// about 80px wide). The set label matches the tile names; the rest box's
+// "Rest" and countdown run larger so the timer reads at a glance.
+const ACTION_FONT = "min(13.5px, 17cqw)";
+const REST_LABEL_FONT = "min(17px, 21cqw)";
+const REST_TIME_FONT = "min(22px, 27cqw)";
 
-// Shared sizing: ACTION_SIZE tall; shrinks (staying round) if the space
-// beside the tile is narrower than that.
+// The set button and the rest button share one box: a rounded rectangle a
+// little shorter than the tile (62px), filling the space beside the tile
+// (the button is a size container) up to DONE_W wide.
 const ACTION_BOX = {
-  height: "100%",
-  width: "auto",
-  maxWidth: "100%",
-  aspectRatio: "1",
+  width: `min(100cqw, ${DONE_W}px)`,
+  height: "54px",
+  boxSizing: "border-box",
+  flexShrink: 0,
   animation: "action-in 0.25s ease",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: "10px",
+  lineHeight: 1.1,
+  textAlign: "center",
 };
 
-function ActionCircle({ resting, remaining, total }) {
-  // The set button is styled like the app's other primary buttons (Start workout,
-  // dialog confirms): a rounded rectangle with the brand gradient, inset top
-  // highlight, and soft green shadow.
+function ActionButton({ resting, remaining }) {
+  // The set button is styled like the app's other primary buttons (Start
+  // workout, dialog confirms): brand gradient, inset top highlight, and soft
+  // green shadow.
   if (!resting) {
     return (
       <span style={{
-        // Fills the space beside the tile (the action button is a size
-        // container), up to DONE_W wide and tile height.
-        width: `min(100cqw, ${DONE_W}px)`,
-        height: "62px", // matches the tile's rendered height
-        flexShrink: 0,
-        animation: "action-in 0.25s ease",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: "10px",
+        ...ACTION_BOX,
         background: BRAND_GRADIENT,
         boxShadow: `0 2px 6px ${fade(BRAND, 0.35)}, inset 0 1px 0 rgba(255,255,255,0.18)`,
         color: "#fff",
-        lineHeight: 1.1,
-        textAlign: "center",
+        fontFamily: "'DM Sans', sans-serif",
+        fontSize: ACTION_FONT,
+        fontWeight: 700,
       }}>
-        {/* Shrinks with the box on narrow viewports so the label fits. */}
-        <span style={{
-          fontFamily: "'DM Sans', sans-serif",
-          fontSize: "min(15px, 15cqw)",
-          fontWeight: 700,
-          letterSpacing: "0.3px",
-        }}>
-          Click to<br />finish set
-        </span>
+        Click to<br />finish set
       </span>
     );
   }
-  const c = ACTION_VB / 2;
-  const circumference = 2 * Math.PI * RING_R;
-  const pct = total > 0 ? (total - remaining) / total : 0;
+  // The rest button: the same box in cream with a green hairline — "Rest"
+  // over the countdown; a tap skips 10s.
   return (
-    <svg
-      viewBox={`0 0 ${ACTION_VB} ${ACTION_VB}`}
-      aria-hidden
-      style={{ ...ACTION_BOX, display: "block", overflow: "visible" }}
-    >
-      <circle cx={c} cy={c} r={RING_R} fill="none" stroke="#e8e2d5" strokeWidth={RING_SW} />
-      <circle
-        cx={c}
-        cy={c}
-        r={RING_R}
-        fill="none"
-        stroke={BRAND}
-        strokeWidth={RING_SW}
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={circumference * (1 - pct)}
-        transform={`rotate(-90 ${c} ${c})`}
-        style={{ transition: "stroke-dashoffset 0.3s linear" }}
-      />
-      <circle cx={c} cy={c} r={CORE_R} fill="#fffdf9" stroke={fade(BRAND, 0.3)} strokeWidth="1" />
-      <text x={c} y={c - 2} textAnchor="middle" fontFamily="'Fraunces', serif" fontStyle="italic" fontWeight="600" fontSize="12.5" fill={BRAND}>
+    <span style={{
+      ...ACTION_BOX,
+      background: "#fffdf9",
+      border: `1px solid ${fade(BRAND, 0.35)}`,
+      boxShadow: "0 2px 6px rgba(40,30,20,0.08)",
+    }}>
+      <span style={{
+        fontFamily: "'Fraunces', serif",
+        fontStyle: "italic",
+        fontWeight: 600,
+        fontSize: REST_LABEL_FONT,
+        color: BRAND,
+      }}>
         Rest
-      </text>
-      <text x={c} y={c + 11} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="12" fill="#3a352e" style={{ fontVariantNumeric: "tabular-nums" }}>
+      </span>
+      <span style={{
+        fontFamily: "'DM Sans', sans-serif",
+        fontWeight: 700,
+        fontSize: REST_TIME_FONT,
+        color: "#3a352e",
+        fontVariantNumeric: "tabular-nums",
+      }}>
         {fmt(remaining)}
-      </text>
-    </svg>
+      </span>
+    </span>
   );
 }
