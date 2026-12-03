@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, forwardRef, Fragment } from "react";
 import { TREES } from "./data/trees";
 import { EQUIPMENT_IDS, nodeUnlocked } from "./data/equipment";
-import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT } from "./theme";
+import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT, DIMMED_PAGE } from "./theme";
 import ProgressionRow from "./components/ProgressionRow";
 import About from "./components/About";
 import MyGym from "./components/MyGym";
@@ -154,16 +154,13 @@ export default function App() {
   // rest is rest, the clock keeps running until the workout is stopped.
   const ws = useWorkoutSession(workoutActive, activeLevels);
 
-  // iOS 26 tints its soft band under the status bar with the page's
-  // theme-color, which a dialog's dimming overlay can't reach — so while any
-  // dialog is open, swap theme-color to the dimmed page color (#faf8f4 under
-  // the overlays' rgba(40,30,20,0.45)) to keep the band from showing as a
-  // light stripe.
+  // iOS 26 colors the strip under the status bar from the page background
+  // (dialog overlays deliberately don't offer it a color — see DIM_OVERLAY),
+  // so while any dialog is open the body takes the dimmed page color.
   const dialogOpen =
     showWelcome || showWarmUp || confirmStop || !!openExercise || !!equipPrompt || !!ws?.isComplete;
   useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dialogOpen ? "#9c968f" : "#faf8f4");
+    document.body.style.backgroundColor = dialogOpen ? DIMMED_PAGE : "";
   }, [dialogOpen]);
 
   // The workout follows itself down the page without hiding where it's been:

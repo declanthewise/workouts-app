@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { fade } from "../theme";
+import { fade, DIM_OVERLAY } from "../theme";
 
 export default function Instructions({ exercise, onClose }) {
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function Instructions({ exercise, onClose }) {
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(40,30,20,0.45)",
+        backgroundImage: DIM_OVERLAY,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

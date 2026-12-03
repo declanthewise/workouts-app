@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { DIM_OVERLAY } from "../theme";
 
 // Shared dialog shell: dimmed overlay + centered card. Deliberately no
 // overlay-tap or Escape dismissal — these dialogs (warm-up, complete, stop
@@ -14,7 +15,7 @@ export default function Modal({ open, title, mark, maxWidth = 320, children }) {
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(40,30,20,0.45)",
+        backgroundImage: DIM_OVERLAY,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

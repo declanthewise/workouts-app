@@ -23,3 +23,11 @@ export const BRAND_GRADIENT = "linear-gradient(180deg, #7da06c, #6f9161)";
 // sits comfortably next to the terracotta accent.
 export const STOP = "#b04a42";
 export const STOP_GRADIENT = "linear-gradient(180deg, #c25a50, #b04a42)";
+
+// Dialog backdrop dimming. Applied as a background *image*, not a color: iOS 26
+// tints the strip under the status bar from the background-color of a fixed
+// element at the top edge, and would composite this translucent color over
+// white (a visible light strip). App.jsx instead sets the body background to
+// DIMMED_PAGE (#faf8f4 under this tint) while a dialog is open, for iOS to pick up.
+export const DIM_OVERLAY = "linear-gradient(rgba(40,30,20,0.45), rgba(40,30,20,0.45))";
+export const DIMMED_PAGE = "#9a958e";
