@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { fade, DIM_OVERLAY } from "../theme";
+import { fade, DIM_OVERLAY, FULL_SCREEN } from "../theme";
 
 export default function Instructions({ exercise, onClose }) {
   useEffect(() => {
@@ -21,8 +21,7 @@ export default function Instructions({ exercise, onClose }) {
     <div
       onClick={onClose}
       style={{
-        position: "fixed",
-        inset: 0,
+        ...FULL_SCREEN,
         backgroundImage: DIM_OVERLAY,
         display: "flex",
         alignItems: "center",

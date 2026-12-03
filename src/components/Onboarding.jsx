@@ -1,4 +1,4 @@
-import { BRAND_GRADIENT, DIM_OVERLAY } from "../theme";
+import { BRAND_GRADIENT, DIM_OVERLAY, FULL_SCREEN } from "../theme";
 import { GearChecklist } from "./MyGym";
 
 // First-launch screen: before anything else, ask what gear the user has so
@@ -10,8 +10,7 @@ export default function Onboarding({ open, owned, onToggle, onClose }) {
   return (
     <div
       style={{
-        position: "fixed",
-        inset: 0,
+        ...FULL_SCREEN,
         backgroundImage: DIM_OVERLAY,
         display: "flex",
         alignItems: "center",

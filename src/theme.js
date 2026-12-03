@@ -27,3 +27,18 @@ export const STOP_GRADIENT = "linear-gradient(180deg, #c25a50, #b04a42)";
 // Dialog backdrop dimming, shared by every overlay. On the home screen the page
 // draws under the status bar (black-translucent), so this dims that strip too.
 export const DIM_OVERLAY = "linear-gradient(rgba(40,30,20,0.45), rgba(40,30,20,0.45))";
+
+// Full-screen fixed layer: the page root and every dialog overlay. Launched
+// from the home screen with the black-translucent status bar, iOS 26 reports a
+// viewport short by the status bar's height (so `inset: 0`, 100vh and 100lvh
+// all stop ~60pt above the bottom of the screen, leaving a blank strip there).
+// main.jsx sets --app-h to the real screen height in that case; elsewhere the
+// fallback 100% is the viewport, same as `inset: 0`.
+export const FULL_SCREEN = {
+  position: "fixed",
+  top: 0,
+  left: 0,
+  right: 0,
+  height: "var(--app-h, 100%)",
+  boxSizing: "border-box",
+};

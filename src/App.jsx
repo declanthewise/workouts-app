@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, forwardRef, Fragment } from "react";
 import { TREES } from "./data/trees";
 import { EQUIPMENT_IDS, nodeUnlocked } from "./data/equipment";
-import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT } from "./theme";
+import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT, FULL_SCREEN } from "./theme";
 import ProgressionRow from "./components/ProgressionRow";
 import About from "./components/About";
 import MyGym from "./components/MyGym";
@@ -156,10 +156,6 @@ export default function App() {
   // rest is rest, the clock keeps running until the workout is stopped.
   const ws = useWorkoutSession(workoutActive, activeLevels);
 
-  // Home-screen launches (iOS) draw under a translucent status bar, so the
-  // page must hold the full screen height itself — see the page root below.
-  const standalone = typeof navigator !== "undefined" && navigator.standalone === true;
-
   // The workout follows itself down the page without hiding where it's been:
   // finished rows stay in place (grayed), and the column only scrolls when
   // the pair coming into focus isn't fully on screen (short viewports) —
@@ -255,13 +251,9 @@ export default function App() {
         // Fixed to the screen rather than in normal flow: iOS 26 drops its
         // soft top-edge blur when a fixed layer covers the top of the screen
         // (as the dialog overlays do).
-        position: "fixed",
-        inset: 0,
-        // With the black-translucent status bar, iOS can report a viewport
-        // that's short by the status bar's height, leaving a blank strip at
-        // the bottom; on the home screen (no browser toolbars) the large
-        // viewport height is the whole screen.
-        ...(standalone && { minHeight: "100lvh" }),
+        // FULL_SCREEN also covers the whole screen on the home screen, where
+        // iOS reports a viewport short by the status bar (see theme.js).
+        ...FULL_SCREEN,
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
