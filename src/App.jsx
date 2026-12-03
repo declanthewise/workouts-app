@@ -17,6 +17,14 @@ const STORAGE_KEY = "homebody.activeLevels.v1";
 const EQUIP_KEY = "homebody.equipment.v1";
 const WELCOME_KEY = "homebody.welcomed.v1";
 
+// Launched from the iOS home screen, iOS 26 blurs a ~30px band across the top
+// of the page (it can't be turned off), so the page leaves that band empty.
+// navigator.standalone is iOS's own flag; the media query covers the rest.
+const STANDALONE =
+  typeof window !== "undefined" &&
+  (window.navigator.standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches);
+
 function loadActiveLevels() {
   const defaults = Object.fromEntries(TREES.map((t) => [t.id, 0]));
   try {
@@ -228,13 +236,6 @@ export default function App() {
         .rows-scroller::-webkit-scrollbar { display: none; }
         .press { transition: transform 0.12s ease; }
         .press:active { transform: scale(0.965); }
-        /* Keep content clear of the status bar. Launched from the home screen,
-           iOS 26 also blurs a ~30px band across the top of the page itself
-           (it can't be turned off), so leave that band empty too. */
-        .app-root { padding-top: env(safe-area-inset-top, 0px); }
-        @media (display-mode: standalone) {
-          .app-root { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); }
-        }
       ` }} />
       <div style={{
         backgroundColor: "#faf8f4",
@@ -246,7 +247,10 @@ export default function App() {
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
-      }} className="app-root">
+        paddingTop: STANDALONE
+          ? "calc(env(safe-area-inset-top, 0px) + 32px)"
+          : "env(safe-area-inset-top, 0px)",
+      }}>
         <div style={{
           maxWidth: "480px",
           margin: "0 auto",
@@ -399,7 +403,7 @@ export default function App() {
                   background: STOP_GRADIENT,
                   border: "none",
                   padding: "8px 17px",
-                  borderRadius: "999px",
+                  borderRadius: "10px",
                   cursor: "pointer",
                   fontFamily: "'DM Sans', sans-serif",
                   fontSize: "13px",
@@ -424,7 +428,7 @@ export default function App() {
                 background: canStart ? BRAND_GRADIENT : "#e6e1d7",
                 border: "none",
                 padding: "8px 17px",
-                borderRadius: "999px",
+                borderRadius: "10px",
                 cursor: canStart ? "pointer" : "default",
                 fontFamily: "'DM Sans', sans-serif",
                 fontSize: "13px",

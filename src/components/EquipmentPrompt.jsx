@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { EQUIPMENT_NAME, EQUIPMENT_ARTICLE, unmetGroups } from "../data/equipment";
+import { fade, BRAND, BRAND_GRADIENT } from "../theme";
 
 // Delay between the final answer and closing, so the chosen button's color change
 // is perceptible before the popup dismisses.
@@ -113,10 +114,10 @@ export default function EquipmentPrompt({ prompt, owned, onConfirm, onClose }) {
                   {EQUIPMENT_NAME[id]}
                 </span>
                 <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
-                  <button type="button" className="press" onClick={() => answer(id, true)} style={pill("yes", a === true)}>
+                  <button type="button" className="press" onClick={() => answer(id, true)} style={pill("yes", a)}>
                     Yes
                   </button>
-                  <button type="button" className="press" onClick={() => answer(id, false)} style={pill("no", a === false)}>
+                  <button type="button" className="press" onClick={() => answer(id, false)} style={pill("no", a)}>
                     Not yet
                   </button>
                 </div>
@@ -129,21 +130,34 @@ export default function EquipmentPrompt({ prompt, owned, onConfirm, onClose }) {
   );
 }
 
-function pill(kind, active) {
+// `answer` is this piece's answer so far: true (Yes), false (Not yet), or
+// undefined. Yes is the app's green primary button; once answered, the chosen
+// button stays lit and the other fades back so the choice reads at a glance.
+function pill(kind, answer) {
   const base = {
     padding: "6px 12px",
     borderRadius: "8px",
     fontFamily: "'DM Sans', sans-serif",
     fontSize: "13px",
-    fontWeight: 600,
     cursor: "pointer",
+    transition: "opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease",
   };
   if (kind === "yes") {
-    return active
-      ? { ...base, border: "1px solid #6f9161", background: "#6f9161", color: "#fff" }
-      : { ...base, border: "1px solid #c9d6bf", background: "#fff", color: "#5d7550" };
+    return {
+      ...base,
+      border: "none",
+      padding: "7px 13px",
+      background: answer === true ? BRAND : BRAND_GRADIENT,
+      color: "#fff",
+      fontWeight: 700,
+      letterSpacing: "0.3px",
+      boxShadow: answer === true
+        ? `inset 0 1px 3px rgba(0,0,0,0.25)`
+        : `0 2px 6px ${fade(BRAND, 0.35)}, inset 0 1px 0 rgba(255,255,255,0.18)`,
+      opacity: answer === false ? 0.45 : 1,
+    };
   }
-  return active
-    ? { ...base, border: "1px solid #d8d1c5", background: "#ece8e1", color: "#5a5248" }
-    : { ...base, border: "1px solid #e0dacf", background: "#fff", color: "#8a8276" };
+  return answer === false
+    ? { ...base, fontWeight: 600, border: "1px solid #d8d1c5", background: "#ece8e1", color: "#5a5248" }
+    : { ...base, fontWeight: 600, border: "1px solid #e0dacf", background: "#fff", color: "#8a8276", opacity: answer === true ? 0.45 : 1 };
 }
