@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { nodeUnlocked } from "../data/equipment";
-import { fade, BRAND } from "../theme";
+import { fade, BRAND, BRAND_GRADIENT } from "../theme";
 import { SETS } from "../useWorkoutSession";
 
 const TILE_W = 190;
@@ -431,6 +431,7 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
+              containerType: "size",
             }}
           >
             <ActionCircle
@@ -438,7 +439,6 @@ export default function ProgressionRow({ tree, activeLevel, owned, session, onLe
               resting={session.role === "resting"}
               remaining={session.restRemaining}
               total={session.restTotal}
-              gradId={`done-grad-${tree.id}`}
             />
           </button>
         )}
@@ -520,15 +520,51 @@ function Chevron({ direction }) {
   );
 }
 
-// viewBox size. The Done circle fills it edge to edge; the rest ring traces
-// that same outer edge, so the button keeps its size as it flips to rest.
+// Rest button viewBox size. The rest ring traces its outer edge, matching the
+// Done circle's size, so the button keeps its size as it flips to rest.
 const ACTION_VB = 56;
 const RING_SW = 3;
 const RING_R = ACTION_VB / 2 - RING_SW / 2 - 0.5;
 const CORE_R = 22;
-const DONE_R = ACTION_VB / 2 - 1; // 1 unit spare for the drop shadow
 
-function ActionCircle({ resting, remaining, total, gradId }) {
+// Shared sizing: ACTION_SIZE tall; shrinks (staying round) if the space
+// beside the tile is narrower than that.
+const ACTION_BOX = {
+  height: "100%",
+  width: "auto",
+  maxWidth: "100%",
+  aspectRatio: "1",
+  animation: "action-in 0.25s ease",
+};
+
+function ActionCircle({ resting, remaining, total }) {
+  // Done is styled like the app's other primary buttons (Start workout,
+  // dialog confirms): brand gradient, inset top highlight, soft green shadow.
+  if (!resting) {
+    return (
+      <span style={{
+        // Sized off the action button's box (a size container) so it stays
+        // round when the space beside the tile is narrower than ACTION_SIZE.
+        width: "min(100cqw, 100cqh)",
+        height: "min(100cqw, 100cqh)",
+        flexShrink: 0,
+        animation: "action-in 0.25s ease",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: "50%",
+        background: BRAND_GRADIENT,
+        boxShadow: `0 2px 6px ${fade(BRAND, 0.35)}, inset 0 1px 0 rgba(255,255,255,0.18)`,
+        fontFamily: "'DM Sans', sans-serif",
+        fontSize: "13px",
+        fontWeight: 700,
+        letterSpacing: "0.4px",
+        color: "#fff",
+      }}>
+        Done
+      </span>
+    );
+  }
   const c = ACTION_VB / 2;
   const circumference = 2 * Math.PI * RING_R;
   const pct = total > 0 ? (total - remaining) / total : 0;
@@ -536,88 +572,29 @@ function ActionCircle({ resting, remaining, total, gradId }) {
     <svg
       viewBox={`0 0 ${ACTION_VB} ${ACTION_VB}`}
       aria-hidden
-      style={{
-        // ACTION_SIZE tall; shrinks (staying round) if the space beside the
-        // tile is narrower than that.
-        height: "100%",
-        width: "auto",
-        maxWidth: "100%",
-        aspectRatio: "1",
-        display: "block",
-        overflow: "visible",
-        animation: "action-in 0.25s ease",
-      }}
+      style={{ ...ACTION_BOX, display: "block", overflow: "visible" }}
     >
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7da06c" />
-          <stop offset="1" stopColor={BRAND} />
-        </linearGradient>
-        {/* Edge light: a bright lip along the top, a darker one along the
-            bottom — the circle's version of the pill buttons' inset highlight. */}
-        <linearGradient id={`${gradId}-rim`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.45" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.7" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.14" />
-        </linearGradient>
-      </defs>
-      {resting ? (
-        <>
-          <circle cx={c} cy={c} r={RING_R} fill="none" stroke="#e8e2d5" strokeWidth={RING_SW} />
-          <circle
-            cx={c}
-            cy={c}
-            r={RING_R}
-            fill="none"
-            stroke={BRAND}
-            strokeWidth={RING_SW}
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - pct)}
-            transform={`rotate(-90 ${c} ${c})`}
-            style={{ transition: "stroke-dashoffset 0.3s linear" }}
-          />
-          <circle
-            cx={c}
-            cy={c}
-            r={CORE_R}
-            fill="#fffdf9"
-            stroke={fade(BRAND, 0.3)}
-            strokeWidth="1"
-            style={{ filter: "drop-shadow(0 1.5px 2px rgba(40,30,20,0.14))" }}
-          />
-          <text x={c} y={c - 2} textAnchor="middle" fontFamily="'Fraunces', serif" fontStyle="italic" fontWeight="600" fontSize="12.5" fill={BRAND}>
-            Rest
-          </text>
-          <text x={c} y={c + 11} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="12" fill="#3a352e" style={{ fontVariantNumeric: "tabular-nums" }}>
-            {fmt(remaining)}
-          </text>
-        </>
-      ) : (
-        <>
-          <circle
-            cx={c}
-            cy={c}
-            r={DONE_R}
-            fill={`url(#${gradId})`}
-            style={{ filter: `drop-shadow(0 2.5px 3.5px ${fade(BRAND, 0.5)})` }}
-          />
-          <circle cx={c} cy={c} r={DONE_R - 0.75} fill="none" stroke={`url(#${gradId}-rim)`} strokeWidth="1.5" />
-          {/* A check above the label says "log it" at a glance. */}
-          <path
-            d={`M${c - 5} ${c - 6.5} l3.4 3.4 l6.6 -6.8`}
-            fill="none"
-            stroke="#fff"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <text x={c} y={c + 11} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="12" letterSpacing="0.3" fill="#fff">
-            Done
-          </text>
-        </>
-      )}
+      <circle cx={c} cy={c} r={RING_R} fill="none" stroke="#e8e2d5" strokeWidth={RING_SW} />
+      <circle
+        cx={c}
+        cy={c}
+        r={RING_R}
+        fill="none"
+        stroke={BRAND}
+        strokeWidth={RING_SW}
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={circumference * (1 - pct)}
+        transform={`rotate(-90 ${c} ${c})`}
+        style={{ transition: "stroke-dashoffset 0.3s linear" }}
+      />
+      <circle cx={c} cy={c} r={CORE_R} fill="#fffdf9" stroke={fade(BRAND, 0.3)} strokeWidth="1" />
+      <text x={c} y={c - 2} textAnchor="middle" fontFamily="'Fraunces', serif" fontStyle="italic" fontWeight="600" fontSize="12.5" fill={BRAND}>
+        Rest
+      </text>
+      <text x={c} y={c + 11} textAnchor="middle" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="12" fill="#3a352e" style={{ fontVariantNumeric: "tabular-nums" }}>
+        {fmt(remaining)}
+      </text>
     </svg>
   );
 }
