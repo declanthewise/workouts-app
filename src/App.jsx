@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, forwardRef, Fragment } from "react";
 import { TREES } from "./data/trees";
 import { EQUIPMENT_IDS, nodeUnlocked } from "./data/equipment";
-import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT, DIMMED_PAGE } from "./theme";
+import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT } from "./theme";
 import ProgressionRow from "./components/ProgressionRow";
 import About from "./components/About";
 import MyGym from "./components/MyGym";
@@ -156,23 +156,9 @@ export default function App() {
   // rest is rest, the clock keeps running until the workout is stopped.
   const ws = useWorkoutSession(workoutActive, activeLevels);
 
-  // iOS fills the strip behind the status bar with the body's background
-  // color (the fixed page root keeps the dialog overlays from reaching it), so
-  // while any dialog is open the body takes the dimmed page color. The body
-  // itself is never visible — the fixed root covers it.
-  const dialogOpen =
-    showWelcome || showWarmUp || confirmStop || !!openExercise || !!equipPrompt || !!ws?.isComplete;
-  // Timing matters, and differs by direction (found by testing on iOS 26):
-  // the dimmed color must land just *after* the overlay first paints
-  // (useEffect), while the page color must land in the *same* frame the
-  // overlay unmounts (useLayoutEffect). Either timing alone gets one of the
-  // two states wrong.
-  useEffect(() => {
-    if (dialogOpen) document.body.style.backgroundColor = DIMMED_PAGE;
-  }, [dialogOpen]);
-  useLayoutEffect(() => {
-    if (!dialogOpen) document.body.style.backgroundColor = "#faf8f4";
-  }, [dialogOpen]);
+  // Home-screen launches (iOS) draw under a translucent status bar, so the
+  // page must hold the full screen height itself — see the page root below.
+  const standalone = typeof navigator !== "undefined" && navigator.standalone === true;
 
   // The workout follows itself down the page without hiding where it's been:
   // finished rows stay in place (grayed), and the column only scrolls when
@@ -261,24 +247,6 @@ export default function App() {
         .press { transition: transform 0.12s ease; }
         .press:active { transform: scale(0.965); }
       ` }} />
-      {/* iOS 26 colors the strip behind the status bar from the background-color
-          of the topmost fixed element at the top edge — otherwise the fixed page
-          root (always cream), since dialog overlays dim with an image. While a
-          dialog is open this thin bar sits above every overlay in the dimmed page
-          color. It's mounted only then, never just recolored: iOS doesn't notice
-          a color change on a fixed element that stays put, so with the bar gone
-          it re-samples the root and the strip returns to cream. */}
-      {dialogOpen && (
-        <div aria-hidden style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: "4px",
-          backgroundColor: DIMMED_PAGE,
-          zIndex: 30,
-        }} />
-      )}
       <div style={{
         backgroundColor: "#faf8f4",
         backgroundImage: GRAIN,
@@ -289,6 +257,11 @@ export default function App() {
         // (as the dialog overlays do).
         position: "fixed",
         inset: 0,
+        // With the black-translucent status bar, iOS can report a viewport
+        // that's short by the status bar's height, leaving a blank strip at
+        // the bottom; on the home screen (no browser toolbars) the large
+        // viewport height is the whole screen.
+        ...(standalone && { minHeight: "100lvh" }),
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",

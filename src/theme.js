@@ -24,11 +24,6 @@ export const BRAND_GRADIENT = "linear-gradient(180deg, #7da06c, #6f9161)";
 export const STOP = "#b04a42";
 export const STOP_GRADIENT = "linear-gradient(180deg, #c25a50, #b04a42)";
 
-// Dialog backdrop dimming. Applied as a background *image*, not a color. iOS 26
-// fills the strip under the status bar from a fixed element at the top edge:
-// a translucent background-color gets composited over white (a light strip),
-// while a background image is continued up over the page background — which
-// matches the dimmed page exactly, as long as the body keeps its normal color.
+// Dialog backdrop dimming, shared by every overlay. On the home screen the page
+// draws under the status bar (black-translucent), so this dims that strip too.
 export const DIM_OVERLAY = "linear-gradient(rgba(40,30,20,0.45), rgba(40,30,20,0.45))";
-// The page color (#faf8f4) under DIM_OVERLAY.
-export const DIMMED_PAGE = "#9a958e";
