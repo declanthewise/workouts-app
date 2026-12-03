@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, forwardRef, Fragment } from "react";
 import { TREES } from "./data/trees";
 import { EQUIPMENT_IDS, nodeUnlocked } from "./data/equipment";
-import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT, FULL_SCREEN } from "./theme";
+import { fade, GRAIN, BRAND_GRADIENT, STOP, STOP_GRADIENT } from "./theme";
 import ProgressionRow from "./components/ProgressionRow";
 import About from "./components/About";
 import MyGym from "./components/MyGym";
@@ -251,9 +251,8 @@ export default function App() {
         // Fixed to the screen rather than in normal flow: iOS 26 drops its
         // soft top-edge blur when a fixed layer covers the top of the screen
         // (as the dialog overlays do).
-        // FULL_SCREEN also covers the whole screen on the home screen, where
-        // iOS reports a viewport short by the status bar (see theme.js).
-        ...FULL_SCREEN,
+        position: "fixed",
+        inset: 0,
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
