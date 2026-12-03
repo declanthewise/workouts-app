@@ -263,18 +263,22 @@ export default function App() {
       ` }} />
       {/* iOS 26 colors the strip behind the status bar from the background-color
           of the topmost fixed element at the top edge — otherwise the fixed page
-          root (always cream), since dialog overlays dim with an image. This thin
-          bar sits above every overlay and carries a solid color matching what's
-          beneath it: the page color, or the dimmed page while a dialog is open. */}
-      <div aria-hidden style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        height: "4px",
-        backgroundColor: dialogOpen ? DIMMED_PAGE : "#faf8f4",
-        zIndex: 30,
-      }} />
+          root (always cream), since dialog overlays dim with an image. While a
+          dialog is open this thin bar sits above every overlay in the dimmed page
+          color. It's mounted only then, never just recolored: iOS doesn't notice
+          a color change on a fixed element that stays put, so with the bar gone
+          it re-samples the root and the strip returns to cream. */}
+      {dialogOpen && (
+        <div aria-hidden style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: "4px",
+          backgroundColor: DIMMED_PAGE,
+          zIndex: 30,
+        }} />
+      )}
       <div style={{
         backgroundColor: "#faf8f4",
         backgroundImage: GRAIN,
