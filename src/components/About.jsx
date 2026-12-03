@@ -4,7 +4,7 @@ export default function About() {
       flex: 1,
       minHeight: 0,
       overflowY: "auto",
-      padding: "18px 22px 12px",
+      padding: "calc(18px + var(--top-inset, 0px)) 22px 12px",
       fontFamily: "'DM Sans', sans-serif",
       fontSize: "14px",
       lineHeight: 1.55,
