@@ -6,6 +6,12 @@
     <title>Homebody — bodyweight fitness at home</title>
     <meta name="description" content="A visual cheat sheet for the r/bodyweightfitness Recommended Routine — track your progress through each progression at home." />
     <meta name="theme-color" content="#faf8f4" />
+    <!-- Home-screen web app: draw full screen under the status bar (iOS 26
+         otherwise starts the page below it and blurs the page's top edge).
+         Safe-area padding in App.jsx keeps content clear of the clock. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

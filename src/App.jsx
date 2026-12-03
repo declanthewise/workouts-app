@@ -228,6 +228,13 @@ export default function App() {
         .rows-scroller::-webkit-scrollbar { display: none; }
         .press { transition: transform 0.12s ease; }
         .press:active { transform: scale(0.965); }
+        /* Keep content clear of the status bar. Launched from the home screen,
+           iOS 26 also blurs a ~30px band across the top of the page itself
+           (it can't be turned off), so leave that band empty too. */
+        .app-root { padding-top: env(safe-area-inset-top, 0px); }
+        @media (display-mode: standalone) {
+          .app-root { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); }
+        }
       ` }} />
       <div style={{
         backgroundColor: "#faf8f4",
@@ -235,13 +242,11 @@ export default function App() {
         color: "#3a352e",
         fontFamily: "'DM Sans', sans-serif",
         height: "100dvh",
-        // Keep content out from under the iOS status bar in a home-screen web app.
-        paddingTop: "env(safe-area-inset-top, 0px)",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
-      }}>
+      }} className="app-root">
         <div style={{
           maxWidth: "480px",
           margin: "0 auto",
