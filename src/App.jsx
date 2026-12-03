@@ -154,6 +154,18 @@ export default function App() {
   // rest is rest, the clock keeps running until the workout is stopped.
   const ws = useWorkoutSession(workoutActive, activeLevels);
 
+  // iOS 26 tints its soft band under the status bar with the page's
+  // theme-color, which a dialog's dimming overlay can't reach — so while any
+  // dialog is open, swap theme-color to the dimmed page color (#faf8f4 under
+  // the overlays' rgba(40,30,20,0.45)) to keep the band from showing as a
+  // light stripe.
+  const dialogOpen =
+    showWelcome || showWarmUp || confirmStop || !!openExercise || !!equipPrompt || !!ws?.isComplete;
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dialogOpen ? "#9c968f" : "#faf8f4");
+  }, [dialogOpen]);
+
   // The workout follows itself down the page without hiding where it's been:
   // finished rows stay in place (grayed), and the column only scrolls when
   // the pair coming into focus isn't fully on screen (short viewports) —
