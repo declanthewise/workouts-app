@@ -6,7 +6,7 @@ import { SETS } from "../useWorkoutSession";
 const TILE_W = 190;
 const TILE_MIN_H = 52;
 const LABEL_W = 84;
-const ROW_MIN_H = 72;
+const ROW_MIN_H = 68;
 // Gap between tiles. Wide enough that the right chevron (which sits just past
 // the active tile) doesn't overlap the next tile.
 const GAP = 32;
@@ -15,7 +15,7 @@ const SPACER = `calc(50% - ${TILE_W / 2 + GAP}px)`;
 // The session action circle floats in the highlighted row, centered in the
 // space from just past the active tile to 12px shy of the right edge.
 const NOTE_LEFT = `calc(50% + ${TILE_W / 2 + 10}px)`;
-// The action circle is a touch bigger than the row (72px), overhanging it
+// The action circle is a touch bigger than the row (68px), overhanging it
 // slightly top and bottom; it shrinks to stay round on narrow viewports.
 const ACTION_SIZE = 80;
 // The highlight band wraps the row label and the active tile, stopping just

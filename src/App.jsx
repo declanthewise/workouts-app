@@ -16,6 +16,8 @@ import useWorkoutSession from "./useWorkoutSession";
 const STORAGE_KEY = "homebody.activeLevels.v1";
 const EQUIP_KEY = "homebody.equipment.v1";
 const WELCOME_KEY = "homebody.welcomed.v1";
+// Height of the hairline gap between the pair/triplet groups of rows.
+const GROUP_GAP = 8;
 
 function loadActiveLevels() {
   const defaults = Object.fromEntries(TREES.map((t) => [t.id, 0]));
@@ -154,24 +156,45 @@ export default function App() {
   // rest is rest, the clock keeps running until the workout is stopped.
   const ws = useWorkoutSession(workoutActive, activeLevels);
 
-  // iOS 26 colors the strip under the status bar from the page background
-  // (dialog overlays deliberately don't offer it a color — see DIM_OVERLAY),
-  // so while any dialog is open the body takes the dimmed page color.
+  // iOS fills the strip behind the status bar with the body's background
+  // color (the fixed page root keeps the dialog overlays from reaching it), so
+  // while any dialog is open the body takes the dimmed page color. The body
+  // itself is never visible — the fixed root covers it.
   const dialogOpen =
     showWelcome || showWarmUp || confirmStop || !!openExercise || !!equipPrompt || !!ws?.isComplete;
+  // Timing matters, and differs by direction (found by testing on iOS 26):
+  // the dimmed color must land just *after* the overlay first paints
+  // (useEffect), while the page color must land in the *same* frame the
+  // overlay unmounts (useLayoutEffect). Either timing alone gets one of the
+  // two states wrong.
   useEffect(() => {
-    document.body.style.backgroundColor = dialogOpen ? DIMMED_PAGE : "";
+    if (dialogOpen) document.body.style.backgroundColor = DIMMED_PAGE;
+  }, [dialogOpen]);
+  useLayoutEffect(() => {
+    if (!dialogOpen) document.body.style.backgroundColor = "#faf8f4";
   }, [dialogOpen]);
 
   // The workout follows itself down the page without hiding where it's been:
   // finished rows stay in place (grayed), and the column only scrolls when
   // the pair coming into focus isn't fully on screen (short viewports) —
-  // just far enough to bring it into view, caption first. Completing or
-  // stopping glides back to the top.
-  const captionRefs = useRef({});
+  // just far enough to bring it into view, first row at the top. Completing
+  // or stopping glides back to the top.
   const rowRefs = useRef({});
   const rowsRef = useRef(null);
   const prevPhaseRef = useRef(null);
+
+  // The rows column is only a scroll container when its rows don't fit: iOS 26
+  // softens the top edge of any scroll container under the status bar in a
+  // home-screen app, even one with nothing to scroll.
+  const [rowsOverflow, setRowsOverflow] = useState(false);
+  useEffect(() => {
+    const el = rowsRef.current;
+    if (!el) return;
+    const check = () => setRowsOverflow(el.scrollHeight > el.clientHeight + 1);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
 
   useEffect(() => {
     const phase = ws ? (ws.isComplete ? "complete" : ws.focusPhaseIdx) : null;
@@ -183,13 +206,13 @@ export default function App() {
       if (prev != null) scroller.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    const caption = captionRefs.current[phase];
     // Phase p's rows are TREES indices 2p.. (the core triplet runs to the end).
+    const firstRow = rowRefs.current[phase * 2];
     const lastIdx = phase === 3 ? TREES.length - 1 : phase * 2 + 1;
     const lastRow = rowRefs.current[lastIdx];
-    if (!caption || !lastRow) return;
+    if (!firstRow || !lastRow) return;
     const box = scroller.getBoundingClientRect();
-    const top = caption.getBoundingClientRect().top - box.top;
+    const top = firstRow.getBoundingClientRect().top - box.top;
     const bottom = lastRow.getBoundingClientRect().bottom - box.top;
     if (top >= 0 && bottom <= scroller.clientHeight) return;
     scroller.scrollTo({ top: scroller.scrollTop + top, behavior: "smooth" });
@@ -238,12 +261,30 @@ export default function App() {
         .press { transition: transform 0.12s ease; }
         .press:active { transform: scale(0.965); }
       ` }} />
+      {/* iOS 26 colors the strip behind the status bar from the background-color
+          of the topmost fixed element at the top edge — otherwise the fixed page
+          root (always cream), since dialog overlays dim with an image. This thin
+          bar sits above every overlay and carries a solid color matching what's
+          beneath it: the page color, or the dimmed page while a dialog is open. */}
+      <div aria-hidden style={{
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: "4px",
+        backgroundColor: dialogOpen ? DIMMED_PAGE : "#faf8f4",
+        zIndex: 30,
+      }} />
       <div style={{
         backgroundColor: "#faf8f4",
         backgroundImage: GRAIN,
         color: "#3a352e",
         fontFamily: "'DM Sans', sans-serif",
-        height: "100dvh",
+        // Fixed to the screen rather than in normal flow: iOS 26 drops its
+        // soft top-edge blur when a fixed layer covers the top of the screen
+        // (as the dialog overlays do).
+        position: "fixed",
+        inset: 0,
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
@@ -268,48 +309,36 @@ export default function App() {
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            padding: "6px 0 10px",
+            // Bottom padding contains the last row's tile scroller, which
+            // reaches 14px below its row so tile shadows aren't clipped —
+            // otherwise the column always overflows and scrolls.
+            padding: "6px 0 14px",
             minHeight: 0,
-            overflowY: "auto",
+            overflowY: rowsOverflow ? "auto" : "visible",
             scrollbarWidth: "none",
             msOverflowStyle: "none",
             WebkitOverflowScrolling: "touch",
           }}>
             {TREES.map((t, idx) => {
-              const caption = { 0: "First Pair", 2: "Second Pair", 4: "Third Pair", 6: "Core Triplet" }[idx];
-              // Captions land on even indices; each starts phase idx/2.
-              const captionDim = ws && (ws.isComplete || idx / 2 !== ws.focusPhaseIdx);
+              // Groups (pairs, then the core triplet) start at these indices;
+              // a faint accent hairline in a small gap separates them.
+              const groupStart = idx === 2 || idx === 4 || idx === 6;
               return (
                 <Fragment key={t.id}>
-                  {caption && (
-                    <div ref={(el) => (captionRefs.current[idx / 2] = el)} style={{
-                      padding: idx === 0 ? "6px 18px 2px" : "12px 18px 2px",
+                  {groupStart && (
+                    <div aria-hidden style={{
+                      flexShrink: 0,
+                      height: `${GROUP_GAP}px`,
+                      padding: "0 8px",
                       display: "flex",
                       alignItems: "center",
-                      gap: "12px",
-                      flexShrink: 0,
-                      opacity: captionDim ? 0.45 : 1,
-                      transition: "opacity 0.3s ease",
                     }}>
-                      <span aria-hidden style={{
-                        flex: 1,
-                        height: "1px",
-                        background: `linear-gradient(to right, transparent, ${fade(t.color, 0.45)})`,
-                      }} />
                       <span style={{
-                        fontFamily: "'Fraunces', serif",
-                        fontStyle: "italic",
-                        fontSize: "14.5px",
-                        fontWeight: 500,
-                        letterSpacing: "0.3px",
-                        color: t.color,
-                      }}>
-                        {caption}
-                      </span>
-                      <span aria-hidden style={{
                         flex: 1,
                         height: "1px",
-                        background: `linear-gradient(to left, transparent, ${fade(t.color, 0.45)})`,
+                        // Full strength across most of the width, fading out
+                        // only near the screen edges.
+                        background: `linear-gradient(to right, transparent, ${fade(t.color, 0.45)} 15%, ${fade(t.color, 0.45)} 85%, transparent)`,
                       }} />
                     </div>
                   )}
