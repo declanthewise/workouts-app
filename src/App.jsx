@@ -16,6 +16,7 @@ import useWorkoutSession from "./useWorkoutSession";
 const STORAGE_KEY = "homebody.activeLevels.v1";
 const EQUIP_KEY = "homebody.equipment.v1";
 const WELCOME_KEY = "homebody.welcomed.v1";
+const WELCOME_DELAY = 600; // ms; see showWelcome
 // Height of the hairline gap between the pair/triplet groups of rows.
 const GROUP_GAP = 8;
 
@@ -92,13 +93,23 @@ export default function App() {
   const [workoutActive, setWorkoutActive] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
   const [showWarmUp, setShowWarmUp] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(() => {
+  // Onboarding opens a beat after launch, not on first paint: launched from
+  // the home screen, iOS picks the status-bar strip's color once from the
+  // page's top edge, and a dialog already dimming the page then left the strip
+  // stuck gray.
+  const [showWelcome, setShowWelcome] = useState(false);
+  useEffect(() => {
+    let welcomed = true;
     try {
-      return !localStorage.getItem(WELCOME_KEY);
+      welcomed = !!localStorage.getItem(WELCOME_KEY);
     } catch {
-      return false;
+      // Storage disabled — skip onboarding.
     }
-  });
+    if (!welcomed) {
+      const t = setTimeout(() => setShowWelcome(true), WELCOME_DELAY);
+      return () => clearTimeout(t);
+    }
+  }, []);
 
   const dismissWelcome = () => {
     try {
