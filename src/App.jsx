@@ -17,6 +17,9 @@ const STORAGE_KEY = "homebody.activeLevels.v1";
 const EQUIP_KEY = "homebody.equipment.v1";
 const WELCOME_KEY = "homebody.welcomed.v1";
 const WELCOME_DELAY = 600; // ms; see showWelcome
+// Start/Stop workout from My Gym or About: show home this long (the tab
+// underline's slide) before the dialog opens.
+const HOME_FIRST_DELAY = 300; // ms
 // Height of the hairline gap between the pair/triplet groups of rows.
 const GROUP_GAP = 8;
 
@@ -159,6 +162,17 @@ export default function App() {
   };
 
   const isHome = view === "home";
+
+  // Start/Stop workout act on the home rows: from another view, switch home
+  // and let it land before the dialog opens; already home, act at once.
+  const homeFirstTimer = useRef(null);
+  useEffect(() => () => clearTimeout(homeFirstTimer.current), []);
+  const homeFirst = (action) => {
+    clearTimeout(homeFirstTimer.current);
+    if (isHome) return action();
+    setView("home");
+    homeFirstTimer.current = setTimeout(action, HOME_FIRST_DELAY);
+  };
   // Start workout works from any view (it returns to home, where the session
   // plays out); during a session the Start slot holds Stop workout instead.
   const canStart = !workoutActive;
@@ -425,7 +439,9 @@ export default function App() {
             {workoutActive ? (
               <button
                 type="button"
-                onClick={() => (ws?.isComplete ? setWorkoutActive(false) : setConfirmStop(true))}
+                onClick={() =>
+                  homeFirst(() => (ws?.isComplete ? setWorkoutActive(false) : setConfirmStop(true)))
+                }
                 className="press"
                 style={{
                   flexShrink: 0,
@@ -449,7 +465,7 @@ export default function App() {
             ) : (
             <button
               type="button"
-              onClick={() => setShowWarmUp(true)}
+              onClick={() => homeFirst(() => setShowWarmUp(true))}
               disabled={!canStart}
               className="press"
               style={{
@@ -504,7 +520,6 @@ export default function App() {
         onCancel={() => setShowWarmUp(false)}
         onStart={() => {
           setShowWarmUp(false);
-          setView("home");
           setWorkoutActive(true);
         }}
       />
