@@ -20,6 +20,10 @@ const WELCOME_DELAY = 600; // ms; see showWelcome
 // Start/Stop workout from My Gym or About: show home this long (the tab
 // underline's slide) before the dialog opens.
 const HOME_FIRST_DELAY = 300; // ms
+// Launch: how long the page stays invisible, then how long it fades in. See
+// the page root's animation.
+const PAGE_IN_HOLD = 120; // ms
+const PAGE_IN_FADE = 180; // ms
 // Height of the hairline gap between the pair/triplet groups of rows.
 const GROUP_GAP = 8;
 
@@ -279,8 +283,15 @@ export default function App() {
         .rows-scroller::-webkit-scrollbar { display: none; }
         .press { transition: transform 0.12s ease; }
         .press:active { transform: scale(0.965); }
+        @keyframes page-in { from { opacity: 0; } }
       ` }} />
       <div style={{
+        // Launched from the home screen, iOS shows the web view's first few
+        // frames stretched to the full screen height, then snaps them back,
+        // so the rows visibly jump up. Holding the page invisible (plain
+        // cream body) for a beat, then fading it in, gives iOS nothing to
+        // stretch. Runs once: this root never remounts.
+        animation: `page-in ${PAGE_IN_FADE}ms ease-out ${PAGE_IN_HOLD}ms both`,
         backgroundColor: "#faf8f4",
         backgroundImage: GRAIN,
         color: "#3a352e",
